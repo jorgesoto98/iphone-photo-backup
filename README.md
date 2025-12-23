@@ -46,7 +46,7 @@ That's it! Now you can run `ibackup` from anywhere.
 
 ```bash
 # Clone the repository
-git clone https://github.com/jorgesoto/iphone-photo-backup.git
+git clone https://github.com/jorgesoto98/iphone-photo-backup.git
 cd iphone-photo-backup
 
 # Install in development mode
@@ -195,7 +195,7 @@ pip install iphone-photo-backup
 
 ```bash
 # Clonar el repositorio
-git clone https://github.com/jorgesoto/iphone-photo-backup.git
+git clone https://github.com/jorgesoto98/iphone-photo-backup.git
 cd iphone-photo-backup
 
 # Instalar en modo desarrollo
