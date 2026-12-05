@@ -8,10 +8,12 @@ iPhone Photo Backup / Respaldo de Fotos iPhone
 - Destination can be an external disk or a cloud folder (OneDrive, Dropbox, Google Drive...)
 """
 
+import concurrent.futures
 import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -377,6 +379,7 @@ MEDIA_EXTENSIONS = {
 }
 
 CHUNK_SIZE = 8 * 1024 * 1024          # 8 MiB per AFC read
+COPY_WORKERS = 3                      # AFC connections copying at the same time
 PART_SUFFIX = '.ibackup-part'
 CLOUD_ROOT = Path.home() / "Library" / "CloudStorage"
 CLOUD_SPACE_MARGIN = 15 * 1024**3     # keep 15 GB free on the Mac when the destination is a cloud folder
@@ -891,7 +894,8 @@ def copy_one(afc, iphone_path, target, size, ts, tmp_dir=None):
     folder (same volume), so the cloud app never sees a half-written file.
     """
     os.makedirs(os.path.dirname(target), exist_ok=True)
-    tmp = os.path.join(tmp_dir or os.path.dirname(target), f".{os.path.basename(target)}{PART_SUFFIX}")
+    tmp = os.path.join(tmp_dir or os.path.dirname(target),
+                       f".{os.path.basename(target)}.{threading.get_ident()}{PART_SUFFIX}")
 
     try:
         handle = afc.fopen(iphone_path)
@@ -945,13 +949,14 @@ def wait_for_space(destination, needed, is_cloud):
     return True
 
 
-def connect_afc(serial):
+def connect_afc(serial, quiet=False):
     """Open lockdown + AFC, waiting for the user to unlock the iPhone if needed."""
     from pymobiledevice3.lockdown import create_using_usbmux
     from pymobiledevice3.services.afc import AfcService
 
     while True:
-        print(f"{CYAN}{msg('connecting_iphone')}{NC}")
+        if not quiet:
+            print(f"{CYAN}{msg('connecting_iphone')}{NC}")
         try:
             lockdown = create_using_usbmux(serial=serial)
             return AfcService(lockdown=lockdown)
@@ -965,51 +970,93 @@ def connect_afc(serial):
                 raise
 
 
-def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh):
-    """Copy every planned item. Returns (copied_new, copied_replaced, errors, pending, afc)."""
+def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers=None):
+    """Copy every planned item over several AFC connections at once.
+
+    The iPhone's USB 2.0 link tops out near 40 MB/s, but one connection copying one
+    file at a time leaves it idle between files (open, stat, close round trips).
+    Several connections keep it busy. Returns (copied_new, copied_replaced, errors, pending, afc).
+    """
+    workers = workers or COPY_WORKERS
     total = len(to_copy)
     tmp_dir = None
     if is_cloud:
         tmp_dir = str(Path.home() / "Library" / "Caches" / "ibackup")
         os.makedirs(tmp_dir, exist_ok=True)
-    copied_new = copied_replaced = 0
+
+    lock = threading.Lock()
+    local = threading.local()
+    spare = [afc]                 # the connection we already have goes to the first worker
+    stop = threading.Event()
+    stats = {'new': 0, 'replaced': 0, 'done': 0, 'bytes': 0}
     errors = []
-    pending = 0
+    started = time.time()
 
-    for i, item in enumerate(to_copy, 1):
-        if not wait_for_space(destination, item['size'], is_cloud):
-            pending = total - i + 1
-            break
+    def get_afc():
+        if getattr(local, 'afc', None) is None:
+            with lock:
+                local.afc = spare.pop() if spare else None
+            if local.afc is None:
+                local.afc = connect_afc(serial, quiet=True)
+        return local.afc
 
+    def work(item):
+        if stop.is_set():
+            return
         target = item['target']
-        name = os.path.relpath(target, destination)
-        print(f"\r{CYAN}[{i}/{total}]{NC} {msg('copying')}: {name[-45:]:45} {human_size(item['size']):>10}", end="", flush=True)
-
         for attempt in (1, 2):
             try:
-                copy_one(afc, item['src'], target, item['size'], item['ts'], tmp_dir)
+                copy_one(get_afc(), item['src'], target, item['size'], item['ts'], tmp_dir)
                 item['path'] = target
-                record(manifest_fh, item, destination)
-                if item['kind'] == 'new':
-                    copied_new += 1
-                else:
-                    copied_replaced += 1
-                break
-            except KeyboardInterrupt:
-                raise
+                with lock:
+                    record(manifest_fh, item, destination)
+                    stats['new' if item['kind'] == 'new' else 'replaced'] += 1
+                    stats['done'] += 1
+                    stats['bytes'] += item['size']
+                    elapsed = max(time.time() - started, 0.001)
+                    speed = stats['bytes'] / elapsed / 1024**2
+                    name = os.path.relpath(target, destination)
+                    print(f"\r{CYAN}[{stats['done']}/{total}]{NC} {name[-42:]:42} "
+                          f"{human_size(item['size']):>10} · {speed:4.1f} MB/s", end="", flush=True)
+                return
             except Exception as e:
+                if stop.is_set():
+                    return
                 if attempt == 1:
-                    print()
-                    print(f"{YELLOW}   {msg('reconnecting')}{NC}")
+                    with lock:
+                        print()
+                        print(f"{YELLOW}   {msg('reconnecting')}{NC}")
                     try:
-                        afc = connect_afc(serial)
+                        local.afc = connect_afc(serial, quiet=True)
                     except Exception:
-                        pass
+                        local.afc = None
                 else:
-                    errors.append((item['src'], target, f"{type(e).__name__}: {e}"))
+                    with lock:
+                        errors.append((item['src'], target, f"{type(e).__name__}: {e}"))
+                        stats['done'] += 1
+
+    pending = 0
+    in_flight = {}                # future -> size
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
+    try:
+        for i, item in enumerate(to_copy):
+            while len(in_flight) >= workers * 2:
+                done, _ = concurrent.futures.wait(in_flight, return_when=concurrent.futures.FIRST_COMPLETED)
+                for f in done:
+                    in_flight.pop(f)
+            if not wait_for_space(destination, item['size'] + sum(in_flight.values()), is_cloud):
+                pending = total - i
+                break
+            in_flight[pool.submit(work, item)] = item['size']
+        concurrent.futures.wait(in_flight)
+    except KeyboardInterrupt:
+        stop.set()
+        pool.shutdown(wait=True, cancel_futures=True)
+        raise
+    pool.shutdown(wait=True)
 
     print()
-    return copied_new, copied_replaced, errors, pending, afc
+    return stats['new'], stats['replaced'], errors, pending, afc
 
 
 def write_error_log(errors, listing_errors):
