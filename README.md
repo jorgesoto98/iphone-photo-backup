@@ -8,7 +8,7 @@
 
 ### Description
 
-A fast, reliable tool to backup and organize photos from your iPhone to an external SSD on macOS. Uses `pymobiledevice3` for direct device communication - no jailbreak required.
+A fast, reliable tool to backup and organize photos from your iPhone to an external disk or a cloud folder (OneDrive, Dropbox, Google Drive) on macOS. Uses `pymobiledevice3` for direct device communication - no jailbreak required.
 
 **Three commands included:**
 - `ibackup` - Backup photos from iPhone to SSD
@@ -17,20 +17,21 @@ A fast, reliable tool to backup and organize photos from your iPhone to an exter
 
 ### Features
 
-- **5-10x Faster**: Single connection vs per-file CLI calls
-- **Smart Detection**: Only copies files that don't exist on the SSD
-- **Full SSD Scan**: Checks all folders on the drive, not just the destination
-- **Incomplete File Detection**: Identifies and replaces corrupted/partial transfers
-- **HEIC/JPG Aware**: Recognizes converted files as duplicates
-- **Bilingual**: Auto-detects system language (English/Spanish)
-- **Interactive Selection**: Choose your disk and destination folder
+- **Real capture dates**: reads the iPhone Photos library and sorts everything into Year/Month by the date each photo was taken
+- **Edited versions**: copies the edited photo or video next to the original (`IMG_1234_edited.jpg`)
+- **Skips Recently Deleted**: what you already deleted stays out of the backup
+- **Screenshots apart** (optional): in their own folder
+- **Safe copy**: streamed in chunks, size-checked, then moved in place; names that repeat get `_2`, `_3`
+- **Resumable**: a manifest in `_respaldo/` remembers what was copied; run it again and it copies only what is missing
+- **Cloud folders**: pauses when the Mac runs low on space so you can free it
+- **Free-up-space report**: an HTML page with what is backed up and verified, biggest first
 
 ### Requirements
 
 - macOS (tested on Ventura, Sonoma, Sequoia)
 - Python 3.8+
 - iPhone with USB connection
-- External SSD/HDD
+- External disk, or a cloud folder synced to the Mac (OneDrive, Dropbox, Google Drive)
 
 ### Installation
 
@@ -135,10 +136,12 @@ The deduplicator will:
 
 ### How It Works (ibackup)
 
-1. **Indexing**: Scans the entire SSD for existing media files
-2. **Listing**: Reads all files from iPhone's DCIM folder
-3. **Comparing**: Identifies new files and incomplete transfers
-4. **Copying**: Transfers only what's needed
+1. **Indexing**: lists the media files already at the destination (name and size only)
+2. **Library**: reads `Photos.sqlite` from the iPhone for capture dates, screenshots, Recently Deleted and edits
+3. **Listing**: reads every file in the iPhone's DCIM folder
+4. **Comparing**: same name and size at the destination = already backed up
+5. **Copying**: copies what is missing into Year/Month
+6. **Report**: opens the free-up-space report
 
 ### Troubleshooting
 
@@ -166,20 +169,21 @@ Una herramienta rápida y confiable para respaldar y organizar fotos de tu iPhon
 
 ### Características
 
-- **5-10x Más Rápido**: Conexión única vs llamadas CLI por archivo
-- **Detección Inteligente**: Solo copia archivos que no existen en el SSD
-- **Escaneo Completo**: Revisa todas las carpetas del disco, no solo el destino
-- **Detecta Archivos Incompletos**: Identifica y reemplaza transferencias corruptas/parciales
-- **Reconoce HEIC/JPG**: Identifica archivos convertidos como duplicados
-- **Bilingüe**: Detecta automáticamente el idioma del sistema (Inglés/Español)
-- **Selección Interactiva**: Elige tu disco y carpeta destino
+- **Fecha real de cada foto**: lee la fototeca del iPhone y acomoda todo en Año/Mes según la fecha en que se tomó
+- **Versiones editadas**: copia la foto o video editado junto al original (`IMG_1234_editada.jpg`)
+- **Omite «Eliminados»**: lo que ya borraste se queda fuera del respaldo
+- **Capturas de pantalla aparte** (opcional): en su propia carpeta
+- **Copia segura**: por partes, verificada por tamaño y luego movida a su lugar; los nombres repetidos llevan `_2`, `_3`
+- **Se puede retomar**: un registro en `_respaldo/` guarda lo copiado; al volver a correrlo solo copia lo que falta
+- **Carpetas de la nube**: se pausa cuando falta espacio en la Mac para que lo liberes
+- **Reporte para liberar espacio**: una página HTML con lo respaldado y verificado, de mayor a menor
 
 ### Requisitos
 
 - macOS (probado en Ventura, Sonoma, Sequoia)
 - Python 3.8+
 - iPhone con conexión USB
-- SSD/HDD externo
+- Disco externo, o una carpeta de la nube sincronizada en la Mac (OneDrive, Dropbox, Google Drive)
 
 ### Instalación
 
@@ -284,10 +288,12 @@ El deduplicador:
 
 ### Cómo Funciona (ibackup)
 
-1. **Indexado**: Escanea todo el SSD buscando archivos multimedia existentes
-2. **Listado**: Lee todos los archivos de la carpeta DCIM del iPhone
-3. **Comparación**: Identifica archivos nuevos y transferencias incompletas
-4. **Copia**: Transfiere solo lo necesario
+1. **Indexado**: lista los archivos multimedia que ya están en el destino (solo nombre y tamaño)
+2. **Fototeca**: lee `Photos.sqlite` del iPhone para saber fechas, capturas, «Eliminados» y ediciones
+3. **Listado**: lee todos los archivos de la carpeta DCIM del iPhone
+4. **Comparación**: mismo nombre y tamaño en el destino = ya respaldado
+5. **Copia**: copia lo que falta en Año/Mes
+6. **Reporte**: abre el reporte para liberar espacio
 
 ### Solución de Problemas
 

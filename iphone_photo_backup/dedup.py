@@ -154,6 +154,21 @@ def detect_ssds():
             except (OSError, PermissionError):
                 continue
 
+    cloud_root = Path.home() / 'Library' / 'CloudStorage'
+    if cloud_root.is_dir():
+        for folder in sorted(cloud_root.iterdir()):
+            if folder.is_dir() and not folder.name.startswith('.'):
+                try:
+                    stat = os.statvfs(folder)
+                    ssds.append({
+                        'path': str(folder),
+                        'name': folder.name,
+                        'total': stat.f_blocks * stat.f_frsize,
+                        'free': stat.f_bavail * stat.f_frsize
+                    })
+                except OSError:
+                    continue
+
     return ssds
 
 
@@ -270,6 +285,18 @@ def get_file_signature(filepath):
         return None
 
 
+_hash_cache = {}
+
+
+def content_hash(filepath):
+    """Partial content hash (first and last 32 KB), cached per path."""
+    key = str(filepath)
+    if key not in _hash_cache:
+        sig = get_file_signature(Path(filepath))
+        _hash_cache[key] = sig['hash'] if sig else None
+    return _hash_cache[key]
+
+
 def index_disk(disk_path, exclude_folder):
     """Index all media files on disk, excluding the folder to clean"""
     print(f"\n{CYAN}💾 {msg('scanning_disk')}{NC}")
@@ -299,20 +326,18 @@ def index_disk(disk_path, exclude_folder):
             ext = filepath.suffix.lower()
 
             if ext in MEDIA_EXTENSIONS:
-                sig = get_file_signature(filepath)
-                if sig:
-                    name_key = sig['name']
-                    if name_key not in index:
-                        index[name_key] = []
-                    index[name_key].append({
-                        'path': filepath,
-                        'size': sig['size'],
-                        'hash': sig['hash']
-                    })
-                    count += 1
+                try:
+                    size = filepath.stat().st_size
+                except OSError:
+                    continue
+                # Only name and size here: reading content would download every
+                # online-only file of a cloud folder. Content is read later, and only
+                # for files whose name and size already match.
+                index.setdefault(filename.lower(), []).append({'path': filepath, 'size': size})
+                count += 1
 
-                    if count % 500 == 0:
-                        print(f"\r   {CYAN}...{count} archivos{NC}", end='', flush=True)
+                if count % 500 == 0:
+                    print(f"\r   {CYAN}...{count} archivos{NC}", end='', flush=True)
 
     print(f"\r   {GREEN}✓ {msg('found_files').format(count=count)}{NC}   ")
     return index
@@ -328,7 +353,8 @@ def find_duplicates_in_folder(folder, disk_index):
     print(f"\n{CYAN}🔍 {msg('scanning_internal')}{NC}")
 
     # Build index of files in the folder
-    folder_files = {}  # hash -> list of file paths
+    folder_files = {}  # hash_size -> list of files
+    by_size = {}       # size -> paths
     count = 0
 
     for root, dirs, filenames in os.walk(folder):
@@ -342,21 +368,26 @@ def find_duplicates_in_folder(folder, disk_index):
             ext = filepath.suffix.lower()
 
             if ext in MEDIA_EXTENSIONS:
-                sig = get_file_signature(filepath)
-                if sig:
-                    # Use hash as key for exact matching
-                    hash_key = f"{sig['hash']}_{sig['size']}"
-                    if hash_key not in folder_files:
-                        folder_files[hash_key] = []
-                    folder_files[hash_key].append({
-                        'path': filepath,
-                        'size': sig['size'],
-                        'name': sig['name']
-                    })
-                    count += 1
+                try:
+                    size = filepath.stat().st_size
+                except OSError:
+                    continue
+                by_size.setdefault(size, []).append(filepath)
+                count += 1
 
-                    if count % 200 == 0:
-                        print(f"\r   {CYAN}...{count} archivos{NC}", end='', flush=True)
+                if count % 200 == 0:
+                    print(f"\r   {CYAN}...{count} archivos{NC}", end='', flush=True)
+
+    # Read content only where two files share the same size
+    for size, paths in by_size.items():
+        if len(paths) < 2:
+            continue
+        for filepath in paths:
+            h = content_hash(filepath)
+            if h:
+                folder_files.setdefault(f"{h}_{size}", []).append({
+                    'path': filepath, 'size': size, 'name': filepath.name.lower()
+                })
 
     print(f"\r   {' ' * 40}\r", end='')
 
@@ -404,28 +435,24 @@ def find_duplicates_in_folder(folder, disk_index):
             ext = filepath.suffix.lower()
 
             if ext in MEDIA_EXTENSIONS:
-                sig = get_file_signature(filepath)
-                if sig:
-                    name_key = sig['name']
-
-                    # Check if file exists elsewhere on disk
-                    if name_key in disk_index:
-                        # Collect ALL matching locations
-                        matching_locations = []
-                        for indexed_file in disk_index[name_key]:
-                            # Same size and hash = duplicate
-                            if indexed_file['size'] == sig['size'] and indexed_file['hash'] == sig['hash']:
-                                matching_locations.append(indexed_file['path'])
-
-                        if matching_locations:
-                            duplicates.append({
-                                'path': filepath,
-                                'size': sig['size'],
-                                'locations': matching_locations,
-                                'is_internal': False  # External duplicate
-                            })
-                            total_size += sig['size']
-                            external_count += 1
+                try:
+                    size = filepath.stat().st_size
+                except OSError:
+                    continue
+                candidates = [f for f in disk_index.get(filename.lower(), []) if f['size'] == size]
+                if candidates:
+                    own = content_hash(filepath)
+                    matching_locations = [f['path'] for f in candidates
+                                          if own and content_hash(f['path']) == own]
+                    if matching_locations:
+                        duplicates.append({
+                            'path': filepath,
+                            'size': size,
+                            'locations': matching_locations,
+                            'is_internal': False  # External duplicate
+                        })
+                        total_size += size
+                        external_count += 1
 
                 count += 1
                 if count % 200 == 0:
@@ -536,7 +563,7 @@ def show_help():
 {CYAN}Características / Features:{NC}
    • Detecta duplicados internos (dentro de la misma carpeta)
    • Detecta duplicados externos (en otras carpetas del disco)
-   • Compara por nombre + tamaño + hash parcial
+   • Compara por nombre + tamaño; solo lee el contenido de los que coinciden
    • Escanea subcarpetas recursivamente
 
 {BLUE}══════════════════════════════════════════════{NC}

@@ -8,6 +8,7 @@ iPhone Photo Backup / Respaldo de Fotos iPhone
 - Destination can be an external disk or a cloud folder (OneDrive, Dropbox, Google Drive...)
 """
 
+import json
 import os
 import subprocess
 import sys
@@ -16,18 +17,28 @@ from datetime import datetime
 from pathlib import Path
 
 from . import __version__
+from . import fototeca
+from . import reporte
 
 # ============================================
 # LANGUAGE DETECTION / DETECCIÓN DE IDIOMA
 # ============================================
 
 def get_language():
-    """Detect system language / Detectar idioma del sistema"""
+    """Detect system language / Detectar idioma del sistema.
+
+    Terminal variables first; if they are unset or generic (C, POSIX), the macOS locale.
+    """
     for var in ['LC_ALL', 'LC_MESSAGES', 'LANG', 'LANGUAGE']:
         lang = os.environ.get(var, '')
-        if lang:
+        if lang and not lang.startswith(('C', 'POSIX')):
             return "es" if lang.startswith("es") else "en"
-    return "en"
+    try:
+        out = subprocess.run(['defaults', 'read', '-g', 'AppleLocale'],
+                             capture_output=True, text=True, timeout=5).stdout
+        return "es" if out.strip().startswith("es") else "en"
+    except Exception:
+        return "en"
 
 LANG = get_language()
 
@@ -139,8 +150,8 @@ MESSAGES = {
         "es": "Operación cancelada."
     },
     "step1_indexing": {
-        "en": "Step 1/4: Indexing existing files in {}...",
-        "es": "Paso 1/4: Indexando archivos existentes en {}..."
+        "en": "Step 1/6: Indexing existing files in {}...",
+        "es": "Paso 1/6: Indexando archivos existentes en {}..."
     },
     "found_files_ssd": {
         "en": "Found {} media files at the destination",
@@ -151,8 +162,8 @@ MESSAGES = {
         "es": "Conectando al iPhone..."
     },
     "step2_listing": {
-        "en": "Step 2/4: Listing iPhone files...",
-        "es": "Paso 2/4: Listando archivos del iPhone..."
+        "en": "Step 3/6: Listing iPhone files...",
+        "es": "Paso 3/6: Listando archivos del iPhone..."
     },
     "found_files_iphone": {
         "en": "Found {} files on iPhone ({})",
@@ -183,8 +194,8 @@ MESSAGES = {
         "es": "Presiona ENTER para reintentar..."
     },
     "step3_comparing": {
-        "en": "Step 3/4: Comparing files...",
-        "es": "Paso 3/4: Comparando archivos..."
+        "en": "Step 4/6: Comparing files...",
+        "es": "Paso 4/6: Comparando archivos..."
     },
     "new_files_to_copy": {
         "en": "New files to copy:           {} ({})",
@@ -219,8 +230,8 @@ MESSAGES = {
         "es": "¿Copiar {} archivos? [S/n]: "
     },
     "step4_copying": {
-        "en": "Step 4/4: Copying files...",
-        "es": "Paso 4/4: Copiando archivos..."
+        "en": "Step 5/6: Copying files...",
+        "es": "Paso 5/6: Copiando archivos..."
     },
     "copying": {
         "en": "Copying",
@@ -290,6 +301,59 @@ MESSAGES = {
         "en": "Backup incomplete",
         "es": "Respaldo incompleto"
     },
+    "step_library": {
+        "en": "Step 2/6: Reading the iPhone Photos library...",
+        "es": "Paso 2/6: Leyendo la fototeca del iPhone..."
+    },
+    "library_summary": {
+        "en": "{} photos and {} videos · {} in Recently Deleted · {} screenshots · {} edited",
+        "es": "{} fotos y {} videos · {} en Eliminados · {} capturas de pantalla · {} editadas"
+    },
+    "library_failed": {
+        "en": "Could not read the Photos library. Files will be sorted by file date and Recently Deleted will be copied too.",
+        "es": "No se pudo leer la fototeca. Se acomodará por fecha del archivo y se copiará también lo que está en Eliminados."
+    },
+    "separate_screenshots": {
+        "en": "Put screenshots in their own folder? [Y/n]: ",
+        "es": "¿Poner las capturas de pantalla en su propia carpeta? [S/n]: "
+    },
+    "looking_edits": {
+        "en": "Looking for edited versions...",
+        "es": "Buscando versiones editadas..."
+    },
+    "trashed_skipped": {
+        "en": "Skipped (in Recently Deleted):   {} ({})",
+        "es": "Omitidos (están en Eliminados):    {} ({})"
+    },
+    "edits_found": {
+        "en": "Edited versions:                 {}",
+        "es": "Versiones editadas:                 {}"
+    },
+    "unmatched_files": {
+        "en": "Files not found in the library (sorted by file date): {}",
+        "es": "Archivos que no están en la fototeca (se acomodan por fecha del archivo): {}"
+    },
+    "step_report": {
+        "en": "Step 6/6: Free-up-space report...",
+        "es": "Paso 6/6: Reporte para liberar espacio..."
+    },
+    "report_verified": {
+        "en": "Backed up and verified: {} items ({}). You can free that from the iPhone.",
+        "es": "Respaldados y verificados: {} elementos ({}). Eso es lo que puedes liberar del iPhone."
+    },
+    "report_biggest": {
+        "en": "Biggest ones:",
+        "es": "Los más pesados:"
+    },
+    "report_pending": {
+        "en": "{} items ({}) are not backed up yet and are left out of the report.",
+        "es": "{} elementos ({}) aún no están respaldados y quedan fuera del reporte."
+    },
+    "report_saved": {
+        "en": "Report: {}",
+        "es": "Reporte: {}"
+    },
+
 }
 
 def msg(key, *args):
@@ -317,6 +381,19 @@ PART_SUFFIX = '.ibackup-part'
 CLOUD_ROOT = Path.home() / "Library" / "CloudStorage"
 CLOUD_SPACE_MARGIN = 15 * 1024**3     # keep 15 GB free on the Mac when the destination is a cloud folder
 DISK_SPACE_MARGIN = 200 * 1024**2     # 200 MB on an external disk
+STATE_DIR = '_respaldo'                # manifest and reports, inside the destination folder
+MANIFEST_NAME = 'manifiesto.jsonl'
+
+MONTHS = {
+    'es': ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
+           'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+    'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+           'September', 'October', 'November', 'December'],
+}
+SCREENSHOTS_FOLDER = {'es': 'Capturas de pantalla', 'en': 'Screenshots'}[LANG]
+NO_DATE_FOLDER = {'es': 'Sin fecha', 'en': 'No date'}[LANG]
+EDIT_SUFFIX = {'es': '_editada', 'en': '_edited'}[LANG]
+VIDEO_EXTENSIONS = {'.mov', '.mp4', '.m4v'}
 
 
 def human_size(num_bytes):
@@ -506,28 +583,63 @@ def select_folder(root_path):
 
 
 def index_destination(root_path):
-    """Index media files under root_path as a set of (name_lowercase, size).
+    """Index media files under root_path: (name_lowercase, size) -> path.
 
     In a cloud folder, files that are online-only still report their real size,
     so a second run recognizes them without downloading anything.
     """
     print(f"{BLUE}{msg('step1_indexing', root_path)}{NC}")
 
-    index = set()
+    index = {}
     for root, dirs, filenames in os.walk(root_path):
         dirs[:] = [d for d in dirs if not d.startswith('.')]
         for file in filenames:
             if file.endswith(PART_SUFFIX):
                 continue
             if Path(file).suffix.lower() in MEDIA_EXTENSIONS:
+                path = os.path.join(root, file)
                 try:
-                    index.add((file.lower(), os.stat(os.path.join(root, file)).st_size))
+                    index.setdefault((file.lower(), os.stat(path).st_size), path)
                 except OSError:
                     pass
 
     print(f"   {msg('found_files_ssd', f'{GREEN}{len(index)}{NC}')}")
     print()
     return index
+
+
+def read_library(afc, serial):
+    """Download and read the Photos database. Returns {asset_key: Asset} or None."""
+    print(f"{BLUE}{msg('step_library')}{NC}")
+    cache_dir = str(Path.home() / "Library" / "Caches" / "ibackup" / serial)
+    assets = None
+    db_path = fototeca.download_db(afc, cache_dir)
+    if db_path:
+        try:
+            assets = fototeca.load_assets(db_path)
+        except Exception:
+            assets = None
+        finally:
+            for name in fototeca.DB_FILES:
+                try:
+                    os.remove(os.path.join(cache_dir, name))
+                except OSError:
+                    pass
+
+    if not assets:
+        print(f"   {YELLOW}⚠️ {msg('library_failed')}{NC}")
+        print()
+        return None
+
+    values = list(assets.values())
+    print("   " + msg('library_summary',
+                       sum(1 for a in values if not a.is_video),
+                       sum(1 for a in values if a.is_video),
+                       sum(1 for a in values if a.trashed),
+                       sum(1 for a in values if a.screenshot and not a.trashed),
+                       sum(1 for a in values if a.edited and not a.trashed)))
+    print()
+    return assets
 
 
 def list_iphone(afc):
@@ -557,7 +669,8 @@ def list_iphone(afc):
                 errors.append(item_path)
                 continue
             if info.get('st_ifmt') == 'S_IFDIR':
-                list_recursive(item_path, f"{subfolder}/{item}" if subfolder else item)
+                if not item.startswith('.'):
+                    list_recursive(item_path, f"{subfolder}/{item}" if subfolder else item)
             elif Path(item).suffix.lower() in MEDIA_EXTENSIONS:
                 files.append((item_path, subfolder, item, int(info.get('st_size', 0)), info.get('st_mtime')))
 
@@ -571,6 +684,134 @@ def list_iphone(afc):
     return files, errors
 
 
+def to_timestamp(mtime):
+    if mtime is None:
+        return None
+    try:
+        return mtime.timestamp() if hasattr(mtime, 'timestamp') else float(mtime)
+    except (TypeError, ValueError):
+        return None
+
+
+def date_folder(date, screenshot):
+    """'2024/03 Marzo', or under 'Capturas de pantalla/' for screenshots."""
+    if date is None:
+        parts = [NO_DATE_FOLDER]
+    else:
+        parts = [str(date.year), f"{date.month:02d} {MONTHS[LANG][date.month - 1]}"]
+    if screenshot:
+        parts.insert(0, SCREENSHOTS_FOLDER)
+    return os.path.join(*parts)
+
+
+def build_items(afc, iphone_files, assets, separate_screenshots):
+    """Turn the DCIM listing (plus edited renders) into copy items.
+
+    Item: dict(src, size, name, reldir, ts, asset). Files of assets in Recently Deleted are left out.
+    Files the library does not know are still copied, sorted by their file date.
+    """
+    items = []
+    trashed = [0, 0]
+    unmatched = 0
+    with_files = {}
+
+    for iphone_path, subfolder, name, size, mtime in iphone_files:
+        asset = None
+        if assets is not None:
+            asset = assets.get(fototeca.asset_key(f"DCIM/{subfolder}", name))
+            if asset is None:
+                unmatched += 1
+        if asset is not None and asset.trashed:
+            trashed[0] += 1
+            trashed[1] += size
+            continue
+
+        file_ts = to_timestamp(mtime)
+        if asset is not None and asset.date is not None:
+            date = asset.date
+        else:
+            date = datetime.fromtimestamp(file_ts) if file_ts else None
+        screenshot = bool(asset and asset.screenshot and separate_screenshots)
+        reldir = date_folder(date, screenshot)
+        ts = date.timestamp() if date else None
+
+        item = dict(src=iphone_path, size=size, name=name, reldir=reldir, ts=ts, asset=asset)
+        items.append(item)
+        if asset is not None:
+            asset.files.append(item)
+            with_files[id(asset)] = asset
+
+    edits = 0
+    edited_assets = [a for a in with_files.values() if a.edited]
+    if edited_assets:
+        print(f"   {msg('looking_edits')}", end="", flush=True)
+        for asset in edited_assets:
+            first = asset.files[0]
+            for path, out_name, size in fototeca.list_edits(afc, asset, EDIT_SUFFIX):
+                item = dict(src=path, size=size, name=out_name, reldir=first['reldir'],
+                            ts=first['ts'], asset=asset)
+                items.append(item)
+                asset.files.append(item)
+                edits += 1
+        print("\r" + " " * 50 + "\r", end="")
+
+    if trashed[0]:
+        print(f"   {msg('trashed_skipped', trashed[0], human_size(trashed[1]))}")
+    if edits:
+        print(f"   {msg('edits_found', edits)}")
+    if unmatched:
+        print(f"   {YELLOW}{msg('unmatched_files', unmatched)}{NC}")
+    if trashed[0] or edits or unmatched:
+        print()
+    return items
+
+
+# ---------- Manifest: what this destination already holds ----------
+
+def item_key(item):
+    return f"{item['src']}|{item['size']}"
+
+
+def load_manifest(destination):
+    path = os.path.join(destination, STATE_DIR, MANIFEST_NAME)
+    records = {}
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                try:
+                    rec = json.loads(line)
+                    records[rec['key']] = rec
+                except (ValueError, KeyError):
+                    continue
+    return records
+
+
+def open_manifest(destination):
+    folder = os.path.join(destination, STATE_DIR)
+    os.makedirs(folder, exist_ok=True)
+    return open(os.path.join(folder, MANIFEST_NAME), 'a', encoding='utf-8')
+
+
+def record(fh, item, destination):
+    asset = item.get('asset')
+    fh.write(json.dumps({
+        'key': item_key(item),
+        'src': item['src'],
+        'size': item['size'],
+        'path': os.path.relpath(item['path'], destination),
+        'uuid': asset.uuid if asset else None,
+        'at': datetime.now().isoformat(timespec='seconds'),
+    }, ensure_ascii=False) + "\n")
+    fh.flush()
+
+
+def has_size(path, size):
+    try:
+        return os.stat(path).st_size == size
+    except OSError:
+        return False
+
+
 def unique_target(target, taken):
     """IMG_1234.HEIC → IMG_1234_2.HEIC, _3... until the name is free."""
     stem, ext = os.path.splitext(target)
@@ -582,41 +823,54 @@ def unique_target(target, taken):
     return candidate
 
 
-def plan_copies(iphone_files, index, destination):
+def plan_copies(items, index, manifest, destination, manifest_fh):
     """Decide what to copy and where.
 
-    - Same name and same size already at the destination → backed up, skip.
+    - The manifest says it was copied and the file is still there with that size → skip.
+    - Same name and same size anywhere in the destination → skip (and remember where).
     - The target path holds a smaller file → incomplete copy, replace it.
     - The target path holds a different file → copy under a new name (_2, _3...).
     """
     print(f"{BLUE}{msg('step3_comparing')}{NC}")
 
-    to_copy = []          # (iphone_path, target, size, mtime, kind) kind: 'new' | 'replace'
+    to_copy = []
     existing = 0
     renamed = 0
     taken = set()
 
-    for iphone_path, subfolder, name, size, mtime in iphone_files:
-        if (name.lower(), size) in index:
+    for item in items:
+        rec = manifest.get(item_key(item))
+        if rec:
+            path = os.path.join(destination, rec['path'])
+            if has_size(path, item['size']):
+                item['path'] = path
+                existing += 1
+                continue
+
+        found = index.get((item['name'].lower(), item['size']))
+        if found:
+            item['path'] = found
+            record(manifest_fh, item, destination)
             existing += 1
             continue
 
-        target = os.path.join(destination, subfolder, name)
-        kind = 'new'
+        target = os.path.join(destination, item['reldir'], item['name'])
+        item['kind'] = 'new'
         if os.path.exists(target) or target in taken:
             current_size = os.path.getsize(target) if os.path.exists(target) else None
-            if current_size is not None and current_size < size and target not in taken:
-                kind = 'replace'
+            if current_size is not None and current_size < item['size'] and target not in taken:
+                item['kind'] = 'replace'
             else:
                 target = unique_target(target, taken)
                 renamed += 1
 
         taken.add(target)
-        to_copy.append((iphone_path, target, size, mtime, kind))
+        item['target'] = target
+        to_copy.append(item)
 
-    new_count = sum(1 for c in to_copy if c[4] == 'new')
+    new_count = sum(1 for c in to_copy if c['kind'] == 'new')
     replace_count = len(to_copy) - new_count
-    total = sum(c[2] for c in to_copy)
+    total = sum(c['size'] for c in to_copy)
 
     print(f"   {msg('new_files_to_copy', f'{GREEN}{new_count}{NC}', human_size(total))}")
     if renamed:
@@ -628,16 +882,9 @@ def plan_copies(iphone_files, index, destination):
     return to_copy
 
 
-def to_timestamp(mtime):
-    if mtime is None:
-        return None
-    try:
-        return mtime.timestamp() if hasattr(mtime, 'timestamp') else float(mtime)
-    except (TypeError, ValueError):
-        return None
+# ---------- Copy ----------
 
-
-def copy_one(afc, iphone_path, target, size, mtime, tmp_dir=None):
+def copy_one(afc, iphone_path, target, size, ts, tmp_dir=None):
     """Stream one file to a temp file, check its size, then move it in place.
 
     tmp_dir: where the temp file lives. For cloud folders it is outside the synced
@@ -667,7 +914,6 @@ def copy_one(afc, iphone_path, target, size, mtime, tmp_dir=None):
         if written != size:
             raise IOError(f"size mismatch: iPhone {size} bytes, copied {written} bytes")
 
-        ts = to_timestamp(mtime)
         if ts is not None:
             os.utime(tmp, (ts, ts))
 
@@ -719,8 +965,8 @@ def connect_afc(serial):
                 raise
 
 
-def copy_files(afc, serial, to_copy, destination, is_cloud):
-    """Copy every planned file. Returns (copied_new, copied_replaced, errors, pending, afc)."""
+def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh):
+    """Copy every planned item. Returns (copied_new, copied_replaced, errors, pending, afc)."""
     total = len(to_copy)
     tmp_dir = None
     if is_cloud:
@@ -730,18 +976,21 @@ def copy_files(afc, serial, to_copy, destination, is_cloud):
     errors = []
     pending = 0
 
-    for i, (iphone_path, target, size, mtime, kind) in enumerate(to_copy, 1):
-        if not wait_for_space(destination, size, is_cloud):
+    for i, item in enumerate(to_copy, 1):
+        if not wait_for_space(destination, item['size'], is_cloud):
             pending = total - i + 1
             break
 
+        target = item['target']
         name = os.path.relpath(target, destination)
-        print(f"\r{CYAN}[{i}/{total}]{NC} {msg('copying')}: {name[:45]:45} {human_size(size):>10}", end="", flush=True)
+        print(f"\r{CYAN}[{i}/{total}]{NC} {msg('copying')}: {name[-45:]:45} {human_size(item['size']):>10}", end="", flush=True)
 
         for attempt in (1, 2):
             try:
-                copy_one(afc, iphone_path, target, size, mtime, tmp_dir)
-                if kind == 'new':
+                copy_one(afc, item['src'], target, item['size'], item['ts'], tmp_dir)
+                item['path'] = target
+                record(manifest_fh, item, destination)
+                if item['kind'] == 'new':
                     copied_new += 1
                 else:
                     copied_replaced += 1
@@ -757,7 +1006,7 @@ def copy_files(afc, serial, to_copy, destination, is_cloud):
                     except Exception:
                         pass
                 else:
-                    errors.append((iphone_path, target, f"{type(e).__name__}: {e}"))
+                    errors.append((item['src'], target, f"{type(e).__name__}: {e}"))
 
     print()
     return copied_new, copied_replaced, errors, pending, afc
@@ -773,6 +1022,61 @@ def write_error_log(errors, listing_errors):
         for iphone_path, target, err in errors:
             f.write(f"COPIA\t{iphone_path}\t{target}\t{err}\n")
     return log_path
+
+
+# ---------- Report ----------
+
+def make_report(items, destination, iphone_name):
+    """Group items by photo, keep the ones whose every file is at the destination with the
+    right size, and write the free-up-space report. Returns the report path."""
+    print(f"{BLUE}{msg('step_report')}{NC}")
+
+    groups = {}
+    for item in items:
+        key = id(item['asset']) if item['asset'] is not None else item['src']
+        groups.setdefault(key, []).append(item)
+
+    verified, pending_count, pending_bytes = [], 0, 0
+    for group in groups.values():
+        size = sum(i['size'] for i in group)
+        ok = all(i.get('path') and has_size(i['path'], i['size']) for i in group)
+        if not ok:
+            pending_count += 1
+            pending_bytes += size
+            continue
+        asset = group[0]['asset']
+        first = group[0]
+        verified.append({
+            'name': asset.filename if asset else first['name'],
+            'date': asset.date if asset and asset.date else (datetime.fromtimestamp(first['ts']) if first['ts'] else None),
+            'is_video': asset.is_video if asset else Path(first['name']).suffix.lower() in VIDEO_EXTENSIONS,
+            'duration': asset.duration if asset else 0,
+            'size': size,
+            'folder': os.path.relpath(os.path.dirname(first['path']), destination),
+        })
+
+    total = sum(r['size'] for r in verified)
+    print(f"   {GREEN}{msg('report_verified', len(verified), human_size(total))}{NC}")
+    if pending_count:
+        print(f"   {YELLOW}{msg('report_pending', pending_count, human_size(pending_bytes))}{NC}")
+    biggest = sorted(verified, key=lambda r: r['size'], reverse=True)[:5]
+    if biggest:
+        print(f"   {msg('report_biggest')}")
+        for r in biggest:
+            print(f"     {r['name']:16} {reporte.fmt_date(r['date']):12} {human_size(r['size']):>10}")
+
+    folder = os.path.join(destination, STATE_DIR)
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, f"reporte-{datetime.now():%Y%m%d-%H%M}.html")
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(reporte.build_report(verified, pending_count, pending_bytes, iphone_name, destination))
+    print(f"   {msg('report_saved', path)}")
+    print()
+    try:
+        subprocess.Popen(['open', path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+    return path
 
 
 def show_help():
@@ -796,12 +1100,15 @@ def show_help():
    • iPhone conectado por USB, desbloqueado y con "Confiar" aceptado
    • Disco externo o carpeta de la nube (OneDrive, Dropbox, Google Drive)
 
-{CYAN}Cómo decide qué copiar / How it decides:{NC}
-   • Respeta las subcarpetas del iPhone (100APPLE, 101APPLE...)
+{CYAN}Cómo funciona / How it works:{NC}
+   • Lee la fototeca del iPhone para saber la fecha real de cada foto
+   • Acomoda en Año/Mes; las capturas de pantalla pueden ir aparte
+   • Omite lo que está en «Eliminados» y copia también las versiones editadas
    • Ya respaldado = mismo nombre y mismo tamaño en el destino
    • Cada archivo se verifica por tamaño antes de darlo por copiado
    • En la nube, se pausa si falta espacio en la Mac para que lo liberes
    • Si se corta, vuelve a correrlo: solo copia lo que falta
+   • Al final abre un reporte con lo que ya puedes borrar del iPhone
 
 {BLUE}══════════════════════════════════════════════{NC}
 """
@@ -880,6 +1187,8 @@ def main():
         print(f"{RED}❌ {msg('iphone_connect_error', e)}{NC}")
         return 1
 
+    assets = read_library(afc, serial)
+
     iphone_files, listing_errors = list_iphone(afc)
 
     if not iphone_files:
@@ -891,30 +1200,45 @@ def main():
         print(msg('operation_cancelled'))
         return 1
 
-    to_copy = plan_copies(iphone_files, index, destination)
-
-    if not to_copy:
-        print(f"{GREEN}✅ {msg('all_backed_up')}{NC}")
-        return 0
-
-    needed = sum(c[2] for c in to_copy)
-    free = free_bytes(destination)
-    if needed > free:
-        key = 'space_warning_cloud' if is_cloud else 'space_warning_disk'
-        print(f"{YELLOW}⚠️ {msg(key, human_size(free), human_size(needed))}{NC}")
+    separate_screenshots = False
+    if assets and any(a.screenshot and not a.trashed for a in assets.values()):
+        separate_screenshots = ask_confirm('separate_screenshots')
         print()
 
-    if not ask_confirm('confirm_copy', len(to_copy)):
-        print(msg('operation_cancelled'))
-        return 0
+    items = build_items(afc, iphone_files, assets, separate_screenshots)
 
-    print()
-    print(f"{BLUE}{msg('step4_copying')}{NC}")
-    print()
+    manifest = load_manifest(destination)
+    with open_manifest(destination) as manifest_fh:
+        to_copy = plan_copies(items, index, manifest, destination, manifest_fh)
 
-    copied_new, copied_replaced, errors, pending, afc = copy_files(afc, serial, to_copy, destination, is_cloud)
+        copied_new = copied_replaced = pending = 0
+        errors = []
 
-    print()
+        if not to_copy:
+            print(f"{GREEN}✅ {msg('all_backed_up')}{NC}")
+            print()
+        else:
+            needed = sum(c['size'] for c in to_copy)
+            free = free_bytes(destination)
+            if needed > free:
+                key = 'space_warning_cloud' if is_cloud else 'space_warning_disk'
+                print(f"{YELLOW}⚠️ {msg(key, human_size(free), human_size(needed))}{NC}")
+                print()
+
+            if not ask_confirm('confirm_copy', len(to_copy)):
+                print(msg('operation_cancelled'))
+                return 0
+
+            print()
+            print(f"{BLUE}{msg('step4_copying')}{NC}")
+            print()
+
+            copied_new, copied_replaced, errors, pending, afc = copy_files(
+                afc, serial, to_copy, destination, is_cloud, manifest_fh)
+            print()
+
+    make_report(items, destination, iphone_name)
+
     print(f"{BLUE}══════════════════════════════════════════════{NC}")
     print(f"{BLUE}               {msg('summary')}                        {NC}")
     print(f"{BLUE}══════════════════════════════════════════════{NC}")
