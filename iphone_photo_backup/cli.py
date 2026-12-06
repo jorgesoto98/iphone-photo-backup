@@ -387,11 +387,12 @@ DISK_SPACE_MARGIN = 200 * 1024**2     # 200 MB on an external disk
 STATE_DIR = '_respaldo'                # manifest and reports, inside the destination folder
 MANIFEST_NAME = 'manifiesto.jsonl'
 
-MONTHS = {
-    'es': ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
-           'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
-    'en': ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-           'September', 'October', 'November', 'December'],
+# Same month folders as iorganize ("2024/03-Mar"), so every folder on the disk matches
+MONTH_FOLDERS = {
+    'es': ['01-Ene', '02-Feb', '03-Mar', '04-Abr', '05-May', '06-Jun',
+           '07-Jul', '08-Ago', '09-Sep', '10-Oct', '11-Nov', '12-Dic'],
+    'en': ['01-Jan', '02-Feb', '03-Mar', '04-Apr', '05-May', '06-Jun',
+           '07-Jul', '08-Aug', '09-Sep', '10-Oct', '11-Nov', '12-Dec'],
 }
 SCREENSHOTS_FOLDER = {'es': 'Capturas de pantalla', 'en': 'Screenshots'}[LANG]
 NO_DATE_FOLDER = {'es': 'Sin fecha', 'en': 'No date'}[LANG]
@@ -697,11 +698,11 @@ def to_timestamp(mtime):
 
 
 def date_folder(date, screenshot):
-    """'2024/03 Marzo', or under 'Capturas de pantalla/' for screenshots."""
+    """'2024/03-Mar', or under 'Capturas de pantalla/' for screenshots."""
     if date is None:
         parts = [NO_DATE_FOLDER]
     else:
-        parts = [str(date.year), f"{date.month:02d} {MONTHS[LANG][date.month - 1]}"]
+        parts = [str(date.year), MONTH_FOLDERS[LANG][date.month - 1]]
     if screenshot:
         parts.insert(0, SCREENSHOTS_FOLDER)
     return os.path.join(*parts)
