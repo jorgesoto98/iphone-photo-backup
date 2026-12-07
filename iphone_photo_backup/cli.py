@@ -931,10 +931,18 @@ def copy_one(afc, iphone_path, target, size, ts, tmp_dir=None):
         raise
 
 
-def wait_for_space(destination, needed, is_cloud):
-    """Return True when there is room for `needed` bytes, False if the user stops."""
+def wait_for_space(destination, needed, is_cloud, on_low_space=None):
+    """Return True when there is room for `needed` bytes, False if the user stops.
+
+    on_low_space(free_bytes, is_cloud) -> bool replaces the terminal prompt (the window app
+    uses it): True checks the space again, False stops.
+    """
     margin = CLOUD_SPACE_MARGIN if is_cloud else DISK_SPACE_MARGIN
     while free_bytes(destination) < needed + margin:
+        if on_low_space is not None:
+            if not on_low_space(free_bytes(destination), is_cloud):
+                return False
+            continue
         free = human_size(free_bytes(destination))
         print()
         if not is_cloud:
@@ -950,8 +958,12 @@ def wait_for_space(destination, needed, is_cloud):
     return True
 
 
-def connect_afc(serial, quiet=False):
-    """Open lockdown + AFC, waiting for the user to unlock the iPhone if needed."""
+def connect_afc(serial, quiet=False, on_locked=None):
+    """Open lockdown + AFC, waiting for the user to unlock the iPhone if needed.
+
+    on_locked() replaces the terminal prompt: it returns once the user may have unlocked
+    the phone, or raises to give up.
+    """
     from pymobiledevice3.lockdown import create_using_usbmux
     from pymobiledevice3.services.afc import AfcService
 
@@ -964,6 +976,9 @@ def connect_afc(serial, quiet=False):
         except Exception as e:
             error_str = f"{type(e).__name__} {e}"
             if 'PasswordRequired' in error_str or 'PasswordProtected' in error_str:
+                if on_locked is not None:
+                    on_locked()
+                    continue
                 print(f"{YELLOW}🔒 {msg('iphone_locked')}{NC}")
                 input(f"{CYAN}   {msg('press_enter_retry')}{NC}")
                 print()
@@ -971,12 +986,16 @@ def connect_afc(serial, quiet=False):
                 raise
 
 
-def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers=None):
+def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers=None,
+               on_progress=None, stop=None, on_locked=None, on_low_space=None):
     """Copy every planned item over several AFC connections at once.
 
     The iPhone's USB 2.0 link tops out near 40 MB/s, but one connection copying one
     file at a time leaves it idle between files (open, stat, close round trips).
     Several connections keep it busy. Returns (copied_new, copied_replaced, errors, pending, afc).
+
+    The window app passes on_progress(stats, item) after each file, and stop, an Event that
+    ends the run cleanly (files in flight finish, the rest stays pending for the next run).
     """
     workers = workers or COPY_WORKERS
     total = len(to_copy)
@@ -988,8 +1007,8 @@ def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers
     lock = threading.Lock()
     local = threading.local()
     spare = [afc]                 # the connection we already have goes to the first worker
-    stop = threading.Event()
-    stats = {'new': 0, 'replaced': 0, 'done': 0, 'bytes': 0}
+    stop = stop or threading.Event()
+    stats = {'new': 0, 'replaced': 0, 'done': 0, 'bytes': 0, 'errors': 0}
     errors = []
     started = time.time()
 
@@ -998,7 +1017,7 @@ def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers
             with lock:
                 local.afc = spare.pop() if spare else None
             if local.afc is None:
-                local.afc = connect_afc(serial, quiet=True)
+                local.afc = connect_afc(serial, quiet=True, on_locked=on_locked)
         return local.afc
 
     def work(item):
@@ -1019,6 +1038,8 @@ def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers
                     name = os.path.relpath(target, destination)
                     print(f"\r{CYAN}[{stats['done']}/{total}]{NC} {name[-42:]:42} "
                           f"{human_size(item['size']):>10} · {speed:4.1f} MB/s", end="", flush=True)
+                    if on_progress is not None:
+                        on_progress(dict(stats), item)
                 return
             except Exception as e:
                 if stop.is_set():
@@ -1028,24 +1049,30 @@ def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers
                         print()
                         print(f"{YELLOW}   {msg('reconnecting')}{NC}")
                     try:
-                        local.afc = connect_afc(serial, quiet=True)
+                        local.afc = connect_afc(serial, quiet=True, on_locked=on_locked)
                     except Exception:
                         local.afc = None
                 else:
                     with lock:
                         errors.append((item['src'], target, f"{type(e).__name__}: {e}"))
                         stats['done'] += 1
+                        stats['errors'] += 1
+                        if on_progress is not None:
+                            on_progress(dict(stats), None)
 
     pending = 0
     in_flight = {}                # future -> size
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
     try:
         for i, item in enumerate(to_copy):
+            if stop.is_set():
+                pending = total - i
+                break
             while len(in_flight) >= workers * 2:
                 done, _ = concurrent.futures.wait(in_flight, return_when=concurrent.futures.FIRST_COMPLETED)
                 for f in done:
                     in_flight.pop(f)
-            if not wait_for_space(destination, item['size'] + sum(in_flight.values()), is_cloud):
+            if not wait_for_space(destination, item['size'] + sum(in_flight.values()), is_cloud, on_low_space):
                 pending = total - i
                 break
             in_flight[pool.submit(work, item)] = item['size']
@@ -1055,6 +1082,8 @@ def copy_files(afc, serial, to_copy, destination, is_cloud, manifest_fh, workers
         pool.shutdown(wait=True, cancel_futures=True)
         raise
     pool.shutdown(wait=True)
+    if stop.is_set():
+        pending = total - stats['done']
 
     print()
     return stats['new'], stats['replaced'], errors, pending, afc
@@ -1074,11 +1103,9 @@ def write_error_log(errors, listing_errors):
 
 # ---------- Report ----------
 
-def make_report(items, destination, iphone_name):
-    """Group items by photo, keep the ones whose every file is at the destination with the
-    right size, and write the free-up-space report. Returns the report path."""
-    print(f"{BLUE}{msg('step_report')}{NC}")
-
+def verify_items(items, destination):
+    """Group items by photo and keep the ones whose every file is at the destination with
+    the right size. Returns (verified rows, pending_count, pending_bytes)."""
     groups = {}
     for item in items:
         key = id(item['asset']) if item['asset'] is not None else item['src']
@@ -1102,6 +1129,13 @@ def make_report(items, destination, iphone_name):
             'size': size,
             'folder': os.path.relpath(os.path.dirname(first['path']), destination),
         })
+    return verified, pending_count, pending_bytes
+
+
+def make_report(items, destination, iphone_name, open_report=True):
+    """Write the free-up-space report with every verified photo. Returns the report path."""
+    print(f"{BLUE}{msg('step_report')}{NC}")
+    verified, pending_count, pending_bytes = verify_items(items, destination)
 
     total = sum(r['size'] for r in verified)
     print(f"   {GREEN}{msg('report_verified', len(verified), human_size(total))}{NC}")
@@ -1120,10 +1154,11 @@ def make_report(items, destination, iphone_name):
         f.write(reporte.build_report(verified, pending_count, pending_bytes, iphone_name, destination))
     print(f"   {msg('report_saved', path)}")
     print()
-    try:
-        subprocess.Popen(['open', path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        pass
+    if open_report:
+        try:
+            subprocess.Popen(['open', path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
     return path
 
 

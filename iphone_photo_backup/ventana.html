@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Respaldo de fotos del iPhone</title>
+<style>
+:root {
+  --bg: #f5f5f4;
+  --surface: #ffffff;
+  --line: #e4e4e2;
+  --ink: #1c1c1e;
+  --ink-2: #57575c;
+  --ink-3: #85858a;
+  --accent: #2a6fdb;          /* respaldado · acciones */
+  --accent-ink: #ffffff;
+  --pending: #c2731f;         /* por copiar */
+  --track: #ececea;
+  --ok: #1f7a4d;
+  --warn-bg: #fdf3e3;
+  --warn-ink: #7a4a0b;
+  --err-bg: #fbeaea;
+  --err-ink: #8a1f1f;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 1px 1px rgba(0,0,0,.04);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161617;
+    --surface: #1f1f21;
+    --line: #313134;
+    --ink: #f2f2f3;
+    --ink-2: #b9b9be;
+    --ink-3: #8e8e93;
+    --accent: #5b93f0;
+    --accent-ink: #0b1220;
+    --pending: #c8853a;
+    --track: #2c2c2f;
+    --ok: #4cc38a;
+    --warn-bg: #3a2a12;
+    --warn-ink: #f3cf96;
+    --err-bg: #3b1a1a;
+    --err-ink: #f4b4b4;
+    --shadow: 0 1px 2px rgba(0,0,0,.4);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  color: var(--ink); background: var(--bg);
+  -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none;
+  display: flex; flex-direction: column;
+}
+svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.75;
+        stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
+
+/* Origin → destination strip: the screen's anchor, on every step */
+.ruta { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+        padding: 18px 28px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.extremo { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.extremo .icono { width: 40px; height: 40px; border-radius: 9px; background: var(--track);
+                  display: grid; place-items: center; color: var(--ink-2); }
+.extremo .icono svg.i { width: 22px; height: 22px; }
+.extremo .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.extremo .s { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.extremo .medidor { margin-top: 5px; height: 4px; width: 160px; background: var(--track); border-radius: 2px; overflow: hidden; }
+.extremo .medidor i { display: block; height: 100%; background: var(--ink-3); border-radius: 2px; }
+.flecha { color: var(--ink-3); }
+.ruta .destino-lado { justify-content: flex-end; text-align: right; }
+.sin { color: var(--ink-3); }
+
+main { flex: 1; overflow: auto; padding: 26px 28px 28px; }
+.pantalla { max-width: 860px; }
+h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; margin: 0 0 4px; }
+h2 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 26px 0 10px; }
+.lead { color: var(--ink-2); margin: 0 0 18px; max-width: 60ch; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* destinations */
+.destinos { display: grid; gap: 0; }
+.destino { display: grid; grid-template-columns: 22px 1fr 200px; gap: 14px; align-items: center;
+           padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: default; }
+.destino:last-child { border-bottom: 0; }
+.destino:hover { background: color-mix(in srgb, var(--track) 50%, transparent); }
+.destino .radio { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--ink-3); display: grid; place-items: center; }
+.destino.sel .radio { border-color: var(--accent); }
+.destino.sel .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.destino .n { display: flex; gap: 8px; align-items: center; font-weight: 550; }
+.destino .n svg.i { color: var(--ink-2); }
+.destino .esp { font-size: 12px; color: var(--ink-2); text-align: right; }
+.barra { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+.barra i { display: block; height: 100%; background: var(--ink-3); border-radius: 3px; }
+
+.carpeta { display: flex; gap: 12px; align-items: center; padding: 12px 16px; }
+.carpeta .ruta-txt { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opcion { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid var(--line); }
+.opcion input { margin-top: 3px; accent-color: var(--accent); }
+
+.acciones { display: flex; gap: 10px; align-items: center; margin-top: 22px; }
+.acciones .relleno { flex: 1; }
+button { font: inherit; border-radius: 8px; padding: 8px 16px; cursor: default; border: 1px solid var(--line);
+         background: var(--surface); color: var(--ink); }
+button:hover { background: var(--track); }
+button.primario { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; padding: 9px 20px; }
+button.primario:hover { filter: brightness(1.06); background: var(--accent); }
+button:disabled { opacity: .45; }
+button.chico { padding: 5px 12px; font-size: 13px; }
+
+.aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 8px;
+         background: var(--warn-bg); color: var(--warn-ink); margin: 0 0 16px; }
+.aviso.error { background: var(--err-bg); color: var(--err-ink); }
+.aviso b { display: block; }
+
+/* analysis steps */
+.pasos { list-style: none; margin: 0; padding: 4px 0; }
+.pasos li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 10px 16px; }
+.pasos .marca { width: 18px; height: 18px; display: grid; place-items: center; color: var(--ink-3); margin-top: 1px; }
+.pasos li.hecho .marca { color: var(--ok); }
+.pasos li.aviso .marca { color: var(--pending); }
+.pasos li.error .marca { color: var(--err-ink); }
+.pasos li.espera .txt { color: var(--ink-3); }
+.pasos .det { font-size: 12px; color: var(--ink-2); }
+.giro { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--track); border-top-color: var(--accent);
+        animation: giro .8s linear infinite; }
+@keyframes giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .giro { animation-duration: 2.4s; } }
+
+/* plan */
+.cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.cifra { padding: 16px 18px; border-right: 1px solid var(--line); }
+.cifra:last-child { border-right: 0; }
+.cifra .v { font-size: 26px; font-weight: 650; letter-spacing: -.02em; }
+.cifra .l { font-size: 12px; color: var(--ink-2); }
+.cifra .clave { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+
+.leyenda { display: flex; gap: 18px; font-size: 12px; color: var(--ink-2); padding: 12px 16px 0; }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.anios { padding: 8px 16px 14px; }
+.anio { display: grid; grid-template-columns: 76px 1fr 150px; gap: 12px; align-items: center; height: 26px; position: relative; }
+.anio .g { font-size: 12px; color: var(--ink-2); }
+.anio .pista { display: flex; gap: 2px; height: 12px; }
+.anio .pista b { display: block; height: 100%; min-width: 0; }
+.anio .pista b:first-child { border-radius: 4px 0 0 4px; }
+.anio .pista b:last-child { border-radius: 0 4px 4px 0; }
+.anio .pista b:only-child { border-radius: 4px; }
+.anio .val { font-size: 12px; color: var(--ink-2); text-align: right; }
+.anio:hover .g, .anio:hover .val { color: var(--ink); }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px;
+       padding: 7px 10px; border-radius: 6px; z-index: 10; display: none; line-height: 1.5; }
+.tabla-toggle { font-size: 12px; color: var(--accent); padding: 0 16px 14px; cursor: default; }
+table.datos { width: calc(100% - 32px); margin: 0 16px 16px; border-collapse: collapse; font-size: 12px; }
+table.datos th, table.datos td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+table.datos th:first-child, table.datos td:first-child { text-align: left; }
+table.datos th { color: var(--ink-2); font-weight: 600; }
+
+/* copy */
+.progreso-grande { padding: 20px 20px 18px; }
+.pct { font-size: 40px; font-weight: 650; letter-spacing: -.03em; line-height: 1; }
+.pista-grande { height: 10px; background: var(--track); border-radius: 5px; overflow: hidden; margin: 14px 0 16px; }
+.pista-grande i { display: block; height: 100%; background: var(--accent); border-radius: 5px; transition: width .4s ease; }
+.datos-copia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.datos-copia .v { font-weight: 600; }
+.datos-copia .l { font-size: 12px; color: var(--ink-2); }
+.actual { margin-top: 14px; font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tira { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.tira figure { margin: 0; position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--track); }
+.tira img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tira figcaption { position: absolute; left: 6px; bottom: 6px; display: flex; gap: 4px; align-items: center;
+                   font-size: 11px; color: #fff; background: rgba(0,0,0,.55); padding: 2px 6px; border-radius: 4px; }
+.tira figcaption svg.i { width: 12px; height: 12px; }
+.tira .vacio { aspect-ratio: 1; border-radius: 8px; background: var(--track); }
+
+/* done */
+.cierre { display: flex; gap: 14px; align-items: flex-start; }
+.cierre .sello { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--track); color: var(--ok); flex: none; }
+.cierre .sello svg.i { width: 24px; height: 24px; }
+.cierre.incompleto .sello { color: var(--pending); }
+.pasos-siguientes { margin: 0; padding: 14px 16px 14px 34px; color: var(--ink-2); }
+.pasos-siguientes li { margin: 4px 0; }
+.pie { font-size: 11px; color: var(--ink-3); margin-top: 26px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="8" rx="2"/><path d="M5.5 12 8 5h8l2.5 7"/><path d="M7 16h.01M10 16h.01"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19Z"/><path d="M12 10v4.5M12 17.5h.01"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5Z"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<header class="ruta" id="ruta"></header>
+<main><div class="pantalla" id="pantalla"></div></main>
+<div class="tip" id="tip"></div>
+
+<script>
+const ic = (n) => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (n) => (n ?? 0).toLocaleString('es-MX');
+function tam(b) {
+  b = b || 0; const u = ['B','KB','MB','GB','TB']; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return (i === 0 ? b : b.toFixed(b < 10 ? 1 : 0)) + ' ' + u[i];
+}
+function duracion(seg) {
+  if (seg == null || !isFinite(seg)) return '—';
+  seg = Math.max(0, Math.round(seg));
+  if (seg < 60) return 'menos de 1 min';
+  const h = Math.floor(seg / 3600), m = Math.round((seg % 3600) / 60);
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+const api = () => window.pywebview.api;
+
+let E = null;              // last state from Python
+let tablaAbierta = false;
+let ultimaFirma = '';
+
+function rutaHTML() {
+  const ip = E.iphone;
+  const origen = ip
+    ? `<div class="extremo"><div class="icono">${ic('phone')}</div><div style="min-width:0">
+         <div class="t">${esc(ip.nombre)}</div>
+         <div class="s">${esc(ip.modelo)}${ip.ios ? ' · iOS ' + esc(ip.ios) : ''}${ip.total ? ' · ' + tam(ip.libre) + ' libres de ' + tam(ip.total) : ''}</div>
+         ${ip.total ? `<div class="medidor" title="Ocupado en el iPhone"><i style="width:${(100 * (ip.total - ip.libre) / ip.total).toFixed(1)}%"></i></div>` : ''}
+       </div></div>`
+    : `<div class="extremo sin"><div class="icono">${ic('phone')}</div><div><div class="t">Sin iPhone</div><div class="s">Conéctalo por cable</div></div></div>`;
+  const d = destinoActual();
+  const destino = d
+    ? `<div class="extremo destino-lado"><div style="min-width:0">
+         <div class="t">${esc(d.nombre)}</div>
+         <div class="s">${esc(relativa(E.carpeta, d.ruta))} · ${tam(d.libre)} libres</div>
+       </div><div class="icono">${ic(d.tipo === 'cloud' ? 'cloud' : 'disk')}</div></div>`
+    : `<div class="extremo destino-lado sin"><div><div class="t">Sin destino</div><div class="s">Conecta un disco</div></div><div class="icono">${ic('disk')}</div></div>`;
+  return origen + `<div class="flecha">${ic('arrow')}</div>` + destino;
+}
+function destinoActual() {
+  if (!E.carpeta) return null;
+  let mejor = null;
+  for (const d of E.destinos) if (E.carpeta === d.ruta || E.carpeta.startsWith(d.ruta + '/'))
+    if (!mejor || d.ruta.length > mejor.ruta.length) mejor = d;
+  return mejor;
+}
+const relativa = (c, r) => (c && r && c.startsWith(r)) ? (c.slice(r.length).replace(/^\//, '') || '(raíz)') : (c || '');
+
+/* ---------- screens ---------- */
+
+function inicioHTML() {
+  const d = destinoActual();
+  const listo = E.iphone && d;
+  let h = `<h1>Respaldar fotos y videos</h1>
+    <p class="lead">Copia del iPhone lo que aún no está en el destino, acomodado por año y mes. Cada archivo se verifica al copiarse.</p>`;
+  if (E.aviso_iphone) h += `<div class="aviso">${ic('phone')}<div>${esc(E.aviso_iphone)}</div></div>`;
+  if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
+  h += `<h2>Destino</h2><div class="panel destinos">`;
+  if (!E.destinos.length) h += `<div class="destino"><span></span><span class="muted">Conecta un disco externo o abre OneDrive.</span><span></span></div>`;
+  for (const x of E.destinos) {
+    const sel = d && d.ruta === x.ruta;
+    const usado = x.total ? 100 * (x.total - x.libre) / x.total : 0;
+    h += `<div class="destino ${sel ? 'sel' : ''}" data-ruta="${esc(x.ruta)}">
+      <span class="radio"></span>
+      <span class="n">${ic(x.tipo === 'cloud' ? 'cloud' : 'disk')} ${esc(x.nombre)} <span class="faint" style="font-weight:400">${x.tipo === 'cloud' ? 'nube' : 'disco'}</span></span>
+      <span class="esp num">${tam(x.libre)} libres de ${tam(x.total)}<div class="barra"><i style="width:${usado.toFixed(1)}%"></i></div></span>
+    </div>`;
+  }
+  h += `</div>`;
+  if (d) {
+    h += `<h2>Carpeta</h2><div class="panel">
+      <div class="carpeta">${ic('folder')}<span class="ruta-txt">${esc(E.carpeta)}</span>
+        <button class="chico" onclick="elegirCarpeta()">Cambiar…</button></div>
+      <label class="opcion"><input type="checkbox" ${E.separar_capturas ? 'checked' : ''} onchange="api().separar_capturas(this.checked).then(pintar)">
+        <span><b style="font-weight:550">Capturas de pantalla en su propia carpeta</b><br><span class="muted" style="font-size:12px">Quedan en «Capturas de pantalla/Año/Mes».</span></span></label>
+    </div>`;
+  }
+  h += `<div class="acciones"><span class="relleno"></span>
+    <button class="primario" ${listo ? '' : 'disabled'} onclick="analizar()">Revisar qué falta</button></div>`;
+  h += `<div class="pie">ibackup ${esc(E.version)} · IS del Norte</div>`;
+  return h;
+}
+
+function pasosHTML() {
+  let h = `<h1>Revisando</h1><p class="lead">Comparo el iPhone con lo que ya hay en el destino. Hasta aquí solo se lee.</p>`;
+  if (E.bloqueado && Date.now() / 1000 - E.bloqueado < 5)
+    h += `<div class="aviso">${ic('lock')}<div><b>El iPhone está bloqueado</b>Desbloquéalo; sigo en cuanto pueda leerlo.</div></div>`;
+  if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
+  h += `<div class="panel"><ul class="pasos">`;
+  for (const p of E.pasos) {
+    const marca = p.estado === 'activo' ? '<span class="giro"></span>'
+      : p.estado === 'hecho' ? ic('check') : p.estado === 'aviso' ? ic('alert')
+      : p.estado === 'error' ? ic('x') : ic('dot');
+    h += `<li class="${p.estado}"><span class="marca">${marca}</span><span><div class="txt">${esc(p.texto)}</div>${p.detalle ? `<div class="det num">${esc(p.detalle)}</div>` : ''}</span></li>`;
+  }
+  h += `</ul></div>`;
+  h += `<div class="acciones"><span class="relleno"></span><button onclick="volver()">${E.error ? 'Volver' : 'Cancelar'}</button></div>`;
+  return h;
+}
+
+function aniosHTML(anios) {
+  const max = Math.max(1, ...anios.map(a => a.resp_bytes + a.copiar_bytes));
+  let h = `<div class="leyenda"><span><i style="background:var(--accent)"></i>Ya respaldado</span><span><i style="background:var(--pending)"></i>Por copiar</span></div><div class="anios">`;
+  for (const a of anios) {
+    const w1 = 100 * a.resp_bytes / max, w2 = 100 * a.copiar_bytes / max;
+    h += `<div class="anio" data-tip="${esc(a.grupo)}|${a.resp}|${a.resp_bytes}|${a.copiar}|${a.copiar_bytes}">
+      <span class="g">${esc(a.grupo)}</span>
+      <span class="pista">${a.resp_bytes ? `<b style="width:${w1}%;background:var(--accent)"></b>` : ''}${a.copiar_bytes ? `<b style="width:${w2}%;background:var(--pending)"></b>` : ''}</span>
+      <span class="val num">${a.copiar ? fmt(a.copiar) + ' por copiar' : 'completo'}</span></div>`;
+  }
+  h += `</div><div class="tabla-toggle" onclick="tablaAbierta=!tablaAbierta;ultimaFirma='';pintar()">${tablaAbierta ? 'Ocultar tabla' : 'Ver como tabla'}</div>`;
+  if (tablaAbierta) {
+    h += `<table class="datos num"><tr><th>Año</th><th>Ya respaldado</th><th>Tamaño</th><th>Por copiar</th><th>Tamaño</th></tr>`;
+    for (const a of anios) h += `<tr><td>${esc(a.grupo)}</td><td>${fmt(a.resp)}</td><td>${tam(a.resp_bytes)}</td><td>${fmt(a.copiar)}</td><td>${tam(a.copiar_bytes)}</td></tr>`;
+    h += `</table>`;
+  }
+  return h;
+}
+
+function planHTML() {
+  const p = E.plan;
+  let h = '';
+  if (p.copiar === 0) {
+    h += `<div class="cierre"><div class="sello">${ic('check')}</div><div><h1>Todo está respaldado</h1>
+      <p class="lead">Las ${fmt(p.total)} fotos y videos del iPhone (${tam(p.total_bytes)}) ya están en el destino.</p></div></div>`;
+  } else {
+    h += `<h1>${fmt(p.copiar)} archivos por copiar</h1>
+      <p class="lead">${fmt(p.fotos)} fotos y ${fmt(p.videos)} videos, ${tam(p.copiar_bytes)} en total.${p.minutos ? ' Tardará unos ' + duracion(p.minutos * 60) + ' por cable.' : ''}</p>`;
+    if (!p.cabe) h += p.nube
+      ? `<div class="aviso">${ic('alert')}<div><b>Falta espacio en la Mac para todo</b>Hay ${tam(p.libre)} libres. Cuando se llene, la copia se pausa: en Finder, clic derecho en la carpeta de OneDrive → «Liberar espacio», y sigue sola.</div></div>`
+      : `<div class="aviso error">${ic('alert')}<div><b>No cabe en el disco</b>Hay ${tam(p.libre)} libres y se necesitan ${tam(p.copiar_bytes)}. Se copiará hasta llenarlo.</div></div>`;
+  }
+  h += `<div class="panel cifras" style="margin-bottom:16px">
+    <div class="cifra"><div class="v num">${fmt(p.total)}</div><div class="l">en el iPhone · ${tam(p.total_bytes)}</div></div>
+    <div class="cifra"><div class="v num">${fmt(p.ya)}</div><div class="l"><span class="clave" style="background:var(--accent)"></span>ya respaldados</div></div>
+    <div class="cifra"><div class="v num">${fmt(p.copiar)}</div><div class="l"><span class="clave" style="background:var(--pending)"></span>por copiar${p.reemplazar ? ' · ' + fmt(p.reemplazar) + ' para completar' : ''}</div></div>
+  </div>`;
+  h += `<div class="panel">${aniosHTML(p.anios)}</div>`;
+  h += `<div class="acciones"><button onclick="volver()">Volver</button><span class="relleno"></span>
+    ${p.copiar ? `<button class="primario" onclick="copiar()">Copiar ${fmt(p.copiar)} archivos</button>` : `<button class="primario" onclick="mostrarEnFinder()">Mostrar en Finder</button>`}</div>`;
+  return h;
+}
+
+function copiaHTML() {
+  const g = E.progreso;
+  const pct = g.total_bytes ? 100 * g.bytes / g.total_bytes : 0;
+  let h = `<h1>${g.deteniendo ? 'Deteniendo…' : 'Copiando'}</h1>
+    <p class="lead">${g.deteniendo ? 'Termino los archivos en curso. Lo demás queda para la próxima vez.' : 'Deja el iPhone conectado y desbloqueado. La Mac no se dormirá.'}</p>`;
+  if (E.bloqueado && Date.now() / 1000 - E.bloqueado < 5)
+    h += `<div class="aviso">${ic('lock')}<div><b>El iPhone se bloqueó</b>Desbloquéalo; la copia sigue sola.</div></div>`;
+  if (E.sin_espacio) h += E.sin_espacio.nube
+    ? `<div class="aviso">${ic('alert')}<div><b>En pausa: se llenó la Mac (${tam(E.sin_espacio.libre)} libres)</b>En Finder, clic derecho en la carpeta de OneDrive → «Liberar espacio». La copia sigue sola cuando haya lugar.</div></div>`
+    : `<div class="aviso error">${ic('alert')}<div><b>Se llenó el disco</b>Libera espacio y vuelve a revisar; seguirá donde se quedó.</div></div>`;
+  h += `<div class="panel progreso-grande">
+    <div class="pct num">${pct.toFixed(pct < 10 ? 1 : 0)}%</div>
+    <div class="pista-grande"><i style="width:${pct.toFixed(2)}%"></i></div>
+    <div class="datos-copia num">
+      <div><div class="v">${fmt(g.hechos)} de ${fmt(g.total)}</div><div class="l">archivos</div></div>
+      <div><div class="v">${tam(g.bytes)} de ${tam(g.total_bytes)}</div><div class="l">copiado</div></div>
+      <div><div class="v">${g.velocidad ? (g.velocidad / 1048576).toFixed(1) + ' MB/s' : '—'}</div><div class="l">velocidad</div></div>
+      <div><div class="v">${duracion(g.restante)}</div><div class="l">restante</div></div>
+    </div>
+    ${g.actual ? `<div class="actual">${esc(g.actual)}</div>` : ''}
+    ${g.errores ? `<div class="actual" style="color:var(--err-ink)">${fmt(g.errores)} con error (se reintentan la próxima vez)</div>` : ''}
+  </div>
+  <h2>Recién copiadas</h2><div class="tira" id="tira">${tiraHTML()}</div>
+  <div class="acciones"><span class="relleno"></span><button onclick="detener()" ${g.deteniendo ? 'disabled' : ''}>Detener</button></div>`;
+  return h;
+}
+function tiraHTML() {
+  const r = E.recientes || [];
+  let h = '';
+  for (let i = 0; i < 6; i++) {
+    const x = r[i];
+    h += x ? `<figure><img src="${x.src}" alt="${esc(x.nombre)}"><figcaption>${x.video ? ic('film') : ''}${esc(x.nombre)}</figcaption></figure>`
+           : `<div class="vacio"></div>`;
+  }
+  return h;
+}
+
+function listoHTML() {
+  const r = E.resultado;
+  const completo = !r.errores && !r.pendientes && !r.sin_verificar;
+  let h = `<div class="cierre ${completo ? '' : 'incompleto'}"><div class="sello">${ic(completo ? 'check' : 'alert')}</div><div>
+    <h1>${completo ? 'Respaldo completo' : r.detenido ? 'Respaldo detenido' : 'Respaldo con pendientes'}</h1>
+    <p class="lead">${fmt(r.verificados)} fotos y videos (${tam(r.verificados_bytes)}) están verificados en el destino.${completo ? '' : ' Vuelve a revisar para copiar lo que falta; seguirá donde se quedó.'}</p></div></div>`;
+  if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
+  h += `<div class="panel cifras">
+    <div class="cifra"><div class="v num">${fmt(r.nuevos)}</div><div class="l">copiados hoy</div></div>
+    <div class="cifra"><div class="v num">${fmt(r.reemplazados)}</div><div class="l">completados</div></div>
+    <div class="cifra"><div class="v num">${fmt(r.pendientes + r.errores)}</div><div class="l">pendientes${r.errores ? ' · ' + fmt(r.errores) + ' con error' : ''}</div></div>
+  </div>`;
+  h += `<h2>Antes de borrar algo del iPhone</h2><div class="panel"><ol class="pasos-siguientes">
+    <li>Ten dos copias: este destino y otra (disco o nube).</li>
+    ${r.nube ? '<li>Espera a que OneDrive termine de subir (palomita en Finder).</li>' : ''}
+    <li>El reporte lista lo verificado, de lo más pesado a lo más ligero.</li>
+    <li>Después de borrar en Fotos, vacía «Eliminados» para recuperar el espacio.</li>
+  </ol></div>`;
+  h += `<div class="acciones"><button onclick="volver()">Volver al inicio</button>
+    ${r.log ? '<button onclick="api().abrir_log()">Ver errores</button>' : ''}<span class="relleno"></span>
+    <button onclick="mostrarEnFinder()">Mostrar en Finder</button>
+    <button class="primario" onclick="api().abrir_reporte()">Abrir reporte</button></div>`;
+  return h;
+}
+
+/* ---------- render loop ---------- */
+
+function pintar(estado) {
+  if (estado) E = estado;
+  if (!E) return;
+  document.getElementById('ruta').innerHTML = rutaHTML();
+  const vistas = { inicio: inicioHTML, analizando: pasosHTML, plan: planHTML, copiando: copiaHTML, listo: listoHTML };
+  const html = vistas[E.fase]();
+  if (E.fase === 'copiando' && ultimaFirma.startsWith('copiando')) {
+    // update in place so the thumbnails don't flicker
+    const firmaTira = (E.recientes || []).map(x => x.nombre).join('|');
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const tira = document.getElementById('tira');
+    const nueva = tmp.querySelector('#tira');
+    if (tira && nueva) {
+      if (tira.dataset.firma !== firmaTira) { tira.innerHTML = nueva.innerHTML; tira.dataset.firma = firmaTira; }
+      nueva.replaceWith(tira);
+    }
+    const pantalla = document.getElementById('pantalla');
+    pantalla.replaceChildren(...tmp.childNodes);
+    return;
+  }
+  if (html !== ultimaFirma.slice(E.fase.length)) {
+    document.getElementById('pantalla').innerHTML = html;
+    ultimaFirma = E.fase + html;
+  }
+}
+
+document.addEventListener('click', (ev) => {
+  const fila = ev.target.closest('.destino[data-ruta]');
+  if (fila && E.fase === 'inicio') api().usar_destino(fila.dataset.ruta).then(pintar);
+});
+const tip = document.getElementById('tip');
+document.addEventListener('mousemove', (ev) => {
+  const fila = ev.target.closest('.anio[data-tip]');
+  if (!fila) { tip.style.display = 'none'; return; }
+  const [g, r, rb, c, cb] = fila.dataset.tip.split('|');
+  tip.innerHTML = `<b>${esc(g)}</b><br>Ya respaldado: ${fmt(+r)} · ${tam(+rb)}<br>Por copiar: ${fmt(+c)} · ${tam(+cb)}`;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (ev.clientY + 14) + 'px';
+});
+
+const analizar = () => api().analizar().then(pintar);
+const copiar = () => api().copiar().then(pintar);
+const detener = () => api().detener().then(pintar);
+const volver = () => { tablaAbierta = false; api().volver().then(pintar); };
+const elegirCarpeta = () => api().elegir_carpeta().then(pintar);
+const mostrarEnFinder = () => api().mostrar_en_finder();
+
+let ultimaBusqueda = 0;
+async function ciclo() {
+  try {
+    if (!E || (E.fase === 'inicio' && Date.now() - ultimaBusqueda > 3000)) {
+      ultimaBusqueda = Date.now();
+      pintar(await api().buscar());
+    } else {
+      pintar(await api().estado());
+    }
+  } catch (e) { console.error(e); }
+  setTimeout(ciclo, E && E.fase === 'inicio' ? 1000 : 500);
+}
+window.addEventListener('pywebviewready', ciclo);
+</script>
+</body>
+</html>

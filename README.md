@@ -69,6 +69,18 @@ ibackup
 6. Choose to create a new folder or use an existing one
 7. Confirm and wait for the backup to complete
 
+### Window App
+
+The same backup in a native macOS window: the iPhone and the destination side by side, what is
+missing per year, live progress with speed and time left, and thumbnails of the photos as they are copied.
+
+```bash
+pip3 install --user -e '.[ventana]'   # adds pywebview
+./crear-app.sh                        # creates ~/Applications/Respaldo iPhone.app
+```
+
+Open **Respaldo iPhone** from Applications, or run `ibackup-ventana`. The window is in Spanish.
+
 ### Organizing Photos (iorganize)
 
 Organize your existing photos into folders by year and month:
@@ -220,6 +232,18 @@ ibackup
 5. Selecciona el disco destino
 6. Elige crear una carpeta nueva o usar una existente
 7. Confirma y espera a que termine el respaldo
+
+### Ventana
+
+El mismo respaldo en una ventana de Mac: el iPhone y el destino lado a lado, lo que falta por año,
+el avance en vivo con velocidad y tiempo restante, y las miniaturas de las fotos conforme se copian.
+
+```bash
+pip3 install --user -e '.[ventana]'   # instala pywebview
+./crear-app.sh                        # crea ~/Applications/Respaldo iPhone.app
+```
+
+Abre **Respaldo iPhone** desde Aplicaciones, o corre `ibackup-ventana`.
 
 ### Organizar Fotos (iorganize)
 
