@@ -240,7 +240,7 @@ function rutaHTML() {
   const destino = d
     ? `<div class="extremo destino-lado"><div style="min-width:0">
          <div class="t">${esc(d.nombre)}</div>
-         <div class="s">${esc(relativa(E.carpeta, d.ruta))} · ${tam(d.libre)} libres</div>
+         <div class="s">${esc(relativa(E.carpeta, d.ruta))} · ${tam(d.libre)} libres${d.tipo === 'cloud' ? ' en la Mac' : ''}</div>
        </div><div class="icono">${ic(d.tipo === 'cloud' ? 'cloud' : 'disk')}</div></div>`
     : `<div class="extremo destino-lado sin"><div><div class="t">Sin destino</div><div class="s">Conecta un disco</div></div><div class="icono">${ic('disk')}</div></div>`;
   return origen + `<div class="flecha">${ic('arrow')}</div>` + destino;
@@ -270,8 +270,8 @@ function inicioHTML() {
     const usado = x.total ? 100 * (x.total - x.libre) / x.total : 0;
     h += `<div class="destino ${sel ? 'sel' : ''}" data-ruta="${esc(x.ruta)}">
       <span class="radio"></span>
-      <span class="n">${ic(x.tipo === 'cloud' ? 'cloud' : 'disk')} ${esc(x.nombre)} <span class="faint" style="font-weight:400">${x.tipo === 'cloud' ? 'nube' : 'disco'}</span></span>
-      <span class="esp num">${tam(x.libre)} libres de ${tam(x.total)}<div class="barra"><i style="width:${usado.toFixed(1)}%"></i></div></span>
+      <span class="n">${ic(x.tipo === 'cloud' ? 'cloud' : 'disk')} ${esc(x.nombre)} <span class="faint" style="font-weight:400">${x.tipo === 'cloud' ? 'nube · pasa por la Mac' : 'disco'}</span></span>
+      <span class="esp num" title="${x.tipo === 'cloud' ? 'OneDrive guarda primero en la Mac y después sube a la nube: este es el espacio de la Mac.' : ''}">${tam(x.libre)} libres ${x.tipo === 'cloud' ? 'en la Mac' : 'de ' + tam(x.total)}<div class="barra"><i style="width:${usado.toFixed(1)}%"></i></div></span>
     </div>`;
   }
   h += `</div>`;
