@@ -1,15 +1,17 @@
 #!/bin/bash
 # Crea «Respaldo iPhone.app» en ~/Applications: abre la ventana de ibackup con doble clic.
 set -e
-PY="$(command -v python3)"
+# Instalación recomendada (entorno aislado, Python nativo de Apple Silicon):
+#   uv tool install --python 3.13 --editable '.[ventana]'
+VENTANA="$HOME/.local/bin/ibackup-ventana"
+[ -x "$VENTANA" ] || { echo "Falta instalar: uv tool install --python 3.13 --editable '.[ventana]'"; exit 1; }
+PY="$(head -1 "$VENTANA" | cut -c3-)"
 APP="$HOME/Applications/Respaldo iPhone.app"
-"$PY" -c "import webview, iphone_photo_backup.ventana" 2>/dev/null || {
-  echo "Falta instalar: pip3 install --user -e '.[ventana]'"; exit 1; }
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cat > "$APP/Contents/MacOS/respaldo" <<SH
 #!/bin/bash
-exec "$PY" -m iphone_photo_backup.ventana >> "\$HOME/Library/Logs/ibackup/ventana.log" 2>&1
+exec "$VENTANA" >> "\$HOME/Library/Logs/ibackup/ventana.log" 2>&1
 SH
 chmod +x "$APP/Contents/MacOS/respaldo"
 mkdir -p "$HOME/Library/Logs/ibackup"

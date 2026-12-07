@@ -75,7 +75,7 @@ The same backup in a native macOS window: the iPhone and the destination side by
 missing per year, live progress with speed and time left, and thumbnails of the photos as they are copied.
 
 ```bash
-pip3 install --user -e '.[ventana]'   # adds pywebview
+uv tool install --python 3.13 --editable '.[ventana]'
 ./crear-app.sh                        # creates ~/Applications/Respaldo iPhone.app
 ```
 
@@ -239,7 +239,7 @@ El mismo respaldo en una ventana de Mac: el iPhone y el destino lado a lado, lo 
 el avance en vivo con velocidad y tiempo restante, y las miniaturas de las fotos conforme se copian.
 
 ```bash
-pip3 install --user -e '.[ventana]'   # instala pywebview
+uv tool install --python 3.13 --editable '.[ventana]'
 ./crear-app.sh                        # crea ~/Applications/Respaldo iPhone.app
 ```
 

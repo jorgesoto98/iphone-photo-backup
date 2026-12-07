@@ -42,7 +42,7 @@ classifiers = [
     "Topic :: Multimedia :: Graphics",
 ]
 dependencies = [
-    "pymobiledevice3>=2.0.0",
+    "pymobiledevice3>=7.0.5,<7.1",  # tested series; 8+ is async
 ]
 
 [project.urls]
