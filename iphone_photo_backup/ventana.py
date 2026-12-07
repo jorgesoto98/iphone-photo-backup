@@ -24,6 +24,7 @@ from . import __version__, cli
 HTML = Path(__file__).with_name("ventana.html")
 CONFIG = Path.home() / "Library" / "Application Support" / "ibackup" / "ventana.json"
 THUMBS = Path.home() / "Library" / "Caches" / "ibackup" / "miniaturas"
+PLAN_NUBE = 1024**4          # OneDrive personal: 1 TB. Cambia en ventana.json → "plan_nube_gb"
 IMAGE_EXT = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.dng', '.webp', '.gif'}
 
 MODELOS = {
@@ -140,6 +141,7 @@ class Api:
             'sin_espacio': None,
             'resultado': None,
             'error': None,
+            'ultimo': None,
         }
 
     def _set(self, **kw):
@@ -172,7 +174,13 @@ class Api:
             nombre = os.path.basename(path)
             if kind == 'cloud':
                 nombre = nombre.replace('OneDrive-Personal', 'OneDrive').replace('-', ' ')
-            destinos.append({'ruta': path, 'tipo': kind, 'nombre': nombre, 'total': total, 'libre': libre})
+            destino = {'ruta': path, 'tipo': kind, 'nombre': nombre, 'total': total, 'libre': libre,
+                       'mac_libre': libre}
+            if kind == 'cloud':
+                usado = self._usado_nube(path)
+                plan = int(_leer_config().get('plan_nube_gb', PLAN_NUBE / 1024**3) * 1024**3)
+                destino.update(total=plan, libre=max(plan - usado, 0), usado=usado)
+            destinos.append(destino)
 
         iphone, aviso = None, None
         try:
@@ -187,7 +195,6 @@ class Api:
                     self._serial_info = iphone
             else:
                 self._serial_info = None
-                aviso = "Conecta el iPhone con el cable USB y desbloquéalo."
         except Exception as e:
             self._serial_info = None
             texto = f"{type(e).__name__} {e}"
@@ -199,8 +206,46 @@ class Api:
         carpeta = self._estado['carpeta']
         if not carpeta or not any(carpeta.startswith(d['ruta']) for d in destinos):
             carpeta = self._carpeta_sugerida(destinos)
-        self._set(iphone=iphone, aviso_iphone=aviso, destinos=destinos, carpeta=carpeta)
+        self._set(iphone=iphone, aviso_iphone=aviso, destinos=destinos, carpeta=carpeta,
+                  ultimo=self._ultimo_respaldo(carpeta))
         return self.estado()
+
+    def _usado_nube(self, raiz):
+        """Bytes in the cloud folder. Online-only files report their real size, so this is
+        what the account holds (minus its recycle bin). Cached for a minute."""
+        cache = getattr(self, '_cache_nube', {})
+        hit = cache.get(raiz)
+        if hit and time.time() - hit[0] < 60:
+            return hit[1]
+        total = 0
+        for root, dirs, files in os.walk(raiz):
+            dirs[:] = [d for d in dirs if not d.startswith('.')]
+            for f in files:
+                try:
+                    total += os.lstat(os.path.join(root, f)).st_size
+                except OSError:
+                    pass
+        cache[raiz] = (time.time(), total)
+        self._cache_nube = cache
+        return total
+
+    def _ultimo_respaldo(self, carpeta):
+        """Files recorded in this folder's manifest and the date of the last one."""
+        if not carpeta:
+            return None
+        path = os.path.join(carpeta, cli.STATE_DIR, cli.MANIFEST_NAME)
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            return None
+        hit = getattr(self, '_cache_ultimo', None)
+        if hit and hit[0] == (path, mtime):
+            return hit[1]
+        registros = cli.load_manifest(carpeta)
+        fechas = [r.get('at') for r in registros.values() if r.get('at')]
+        dato = {'archivos': len(registros), 'fecha': max(fechas) if fechas else None}
+        self._cache_ultimo = ((path, mtime), dato)
+        return dato
 
     def _info_iphone(self, serial):
         from pymobiledevice3.lockdown import create_using_usbmux
@@ -231,7 +276,8 @@ class Api:
         return None
 
     def usar_destino(self, ruta):
-        self._set(carpeta=self._carpeta_sugerida([{'ruta': ruta}]) if ruta else None)
+        carpeta = self._carpeta_sugerida([{'ruta': ruta}]) if ruta else None
+        self._set(carpeta=carpeta, ultimo=self._ultimo_respaldo(carpeta))
         return self.estado()
 
     def elegir_carpeta(self):
@@ -242,7 +288,7 @@ class Api:
         elegida = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=inicio or "/Volumes")
         if elegida:
             ruta = elegida[0] if isinstance(elegida, (list, tuple)) else elegida
-            self._set(carpeta=ruta)
+            self._set(carpeta=ruta, ultimo=self._ultimo_respaldo(ruta))
         return self.estado()
 
     def separar_capturas(self, valor):

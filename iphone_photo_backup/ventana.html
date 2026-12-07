@@ -82,21 +82,17 @@ h2 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 26px 0 10px
 
 /* destinations */
 .destinos { display: grid; gap: 0; }
-.destino { display: grid; grid-template-columns: 22px 1fr 200px; gap: 14px; align-items: center;
+.destino { display: grid; grid-template-columns: 18px 36px 1fr 210px; gap: 14px; align-items: center;
            padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: default; }
 .destino:last-child { border-bottom: 0; }
 .destino:hover { background: color-mix(in srgb, var(--track) 50%, transparent); }
 .destino .radio { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--ink-3); display: grid; place-items: center; }
 .destino.sel .radio { border-color: var(--accent); }
 .destino.sel .radio::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.destino .n { display: flex; gap: 8px; align-items: center; font-weight: 550; }
-.destino .n svg.i { color: var(--ink-2); }
-.destino .esp { font-size: 12px; color: var(--ink-2); text-align: right; }
 .barra { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; margin-top: 4px; }
 .barra i { display: block; height: 100%; background: var(--ink-3); border-radius: 3px; }
 
 .carpeta { display: flex; gap: 12px; align-items: center; padding: 12px 16px; }
-.carpeta .ruta-txt { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opcion { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-top: 1px solid var(--line); }
 .opcion input { margin-top: 3px; accent-color: var(--accent); }
 
@@ -182,6 +178,41 @@ table.datos th { color: var(--ink-2); font-weight: 600; }
 .cierre.incompleto .sello { color: var(--pending); }
 .pasos-siguientes { margin: 0; padding: 14px 16px 14px 34px; color: var(--ink-2); }
 .pasos-siguientes li { margin: 4px 0; }
+
+/* start screen */
+.espera { display: flex; gap: 18px; align-items: center; padding: 18px 20px; margin-bottom: 6px; }
+.espera-icono { position: relative; width: 52px; height: 52px; border-radius: 14px; background: var(--track);
+                display: grid; place-items: center; color: var(--ink-2); flex: none; }
+.espera-icono svg.i { width: 26px; height: 26px; }
+.pulso { position: absolute; right: -3px; top: -3px; width: 12px; height: 12px; border-radius: 50%;
+         background: var(--accent); border: 2px solid var(--surface); animation: pulso 1.6s ease-in-out infinite; }
+@keyframes pulso { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pulso { animation: none; } }
+.espera-t { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.espera-pasos { list-style: none; margin: 0; padding: 0; display: flex; gap: 18px; flex-wrap: wrap; color: var(--ink-2); font-size: 13px; }
+.espera-pasos li { display: flex; gap: 6px; align-items: center; }
+.espera-pasos svg.i { width: 15px; height: 15px; color: var(--ink-3); }
+.d-icono { width: 36px; height: 36px; border-radius: 9px; background: var(--track); display: grid; place-items: center; color: var(--ink-2); }
+.destino.sel .d-icono { color: var(--accent); }
+.d-info { display: flex; flex-direction: column; min-width: 0; }
+.d-nombre { font-weight: 600; }
+.d-sub { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-libre { text-align: right; font-size: 12px; color: var(--ink-2); }
+.d-libre b { font-size: 15px; color: var(--ink); font-weight: 600; }
+.d-libre .barra { display: block; margin-top: 6px; }
+.destino.sel .barra i { background: var(--accent); }
+.vacio-txt { padding: 16px; color: var(--ink-2); }
+.c-info { flex: 1; min-width: 0; }
+.migas { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.migas span { color: var(--ink-2); }
+.migas b { font-weight: 600; }
+.migas .sep { font-style: normal; color: var(--ink-3); }
+.c-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.c-sub b { color: var(--ink); font-weight: 600; }
+.o-t { display: block; font-weight: 550; }
+.o-s { display: block; font-size: 12px; color: var(--ink-2); }
+.pista-txt { font-size: 12px; color: var(--ink-2); }
+button.primario:disabled { background: var(--track); color: var(--ink-3); filter: none; opacity: 1; }
 .pie { font-size: 11px; color: var(--ink-3); margin-top: 26px; }
 </style>
 </head>
@@ -240,7 +271,7 @@ function rutaHTML() {
   const destino = d
     ? `<div class="extremo destino-lado"><div style="min-width:0">
          <div class="t">${esc(d.nombre)}</div>
-         <div class="s">${esc(relativa(E.carpeta, d.ruta))} · ${tam(d.libre)} libres${d.tipo === 'cloud' ? ' en la Mac' : ''}</div>
+         <div class="s">${esc(relativa(E.carpeta, d.ruta))} · ${tam(d.libre)} libres</div>
        </div><div class="icono">${ic(d.tipo === 'cloud' ? 'cloud' : 'disk')}</div></div>`
     : `<div class="extremo destino-lado sin"><div><div class="t">Sin destino</div><div class="s">Conecta un disco</div></div><div class="icono">${ic('disk')}</div></div>`;
   return origen + `<div class="flecha">${ic('arrow')}</div>` + destino;
@@ -256,34 +287,70 @@ const relativa = (c, r) => (c && r && c.startsWith(r)) ? (c.slice(r.length).repl
 
 /* ---------- screens ---------- */
 
+function fechaCorta(iso) {
+  if (!iso) return '';
+  const d = new Date(iso), hoy = new Date();
+  const dias = Math.round((new Date(hoy.toDateString()) - new Date(d.toDateString())) / 86400000);
+  if (dias === 0) return 'hoy';
+  if (dias === 1) return 'ayer';
+  return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: d.getFullYear() === hoy.getFullYear() ? undefined : 'numeric' });
+}
+function migas(carpeta, d) {
+  const partes = relativa(carpeta, d.ruta).split('/').filter(Boolean);
+  return [d.nombre, ...partes].map((p, i, a) => i === a.length - 1 ? `<b>${esc(p)}</b>` : `<span>${esc(p)}</span>`).join('<i class="sep">›</i>');
+}
+function esperaHTML() {
+  const pasos = [['phone', 'Conecta el iPhone con el cable'], ['lock', 'Desbloquéalo'], ['check', 'Si pregunta, toca «Confiar»']];
+  return `<div class="panel espera">
+    <div class="espera-icono">${ic('phone')}<span class="pulso"></span></div>
+    <div><div class="espera-t">Esperando el iPhone</div>
+      <ol class="espera-pasos">${pasos.map(([i, t]) => `<li>${ic(i)}${t}</li>`).join('')}</ol></div>
+  </div>`;
+}
+function destinoFila(x, sel) {
+  const usado = x.total ? 100 * (x.total - x.libre) / x.total : 0;
+  const sub = x.tipo === 'cloud'
+    ? `de ${tam(x.total)} en la nube · pasa por la Mac (${tam(x.mac_libre)} libres)`
+    : `de ${tam(x.total)} en el disco`;
+  return `<div class="destino ${sel ? 'sel' : ''}" data-ruta="${esc(x.ruta)}">
+    <span class="radio"></span>
+    <span class="d-icono">${ic(x.tipo === 'cloud' ? 'cloud' : 'disk')}</span>
+    <span class="d-info"><span class="d-nombre">${esc(x.nombre)}</span>
+      <span class="d-sub num">${sub}</span></span>
+    <span class="d-libre num"><b>${tam(x.libre)}</b> libres
+      <span class="barra" title="${usado.toFixed(0)}% ocupado"><i style="width:${Math.max(usado, 0.8).toFixed(1)}%"></i></span></span>
+  </div>`;
+}
 function inicioHTML() {
   const d = destinoActual();
   const listo = E.iphone && d;
   let h = `<h1>Respaldar fotos y videos</h1>
     <p class="lead">Copia del iPhone lo que aún no está en el destino, acomodado por año y mes. Cada archivo se verifica al copiarse.</p>`;
-  if (E.aviso_iphone) h += `<div class="aviso">${ic('phone')}<div>${esc(E.aviso_iphone)}</div></div>`;
   if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
+  if (E.aviso_iphone) h += `<div class="aviso">${ic('alert')}<div>${esc(E.aviso_iphone)}</div></div>`;
+  else if (!E.iphone) h += esperaHTML();
+
   h += `<h2>Destino</h2><div class="panel destinos">`;
-  if (!E.destinos.length) h += `<div class="destino"><span></span><span class="muted">Conecta un disco externo o abre OneDrive.</span><span></span></div>`;
-  for (const x of E.destinos) {
-    const sel = d && d.ruta === x.ruta;
-    const usado = x.total ? 100 * (x.total - x.libre) / x.total : 0;
-    h += `<div class="destino ${sel ? 'sel' : ''}" data-ruta="${esc(x.ruta)}">
-      <span class="radio"></span>
-      <span class="n">${ic(x.tipo === 'cloud' ? 'cloud' : 'disk')} ${esc(x.nombre)} <span class="faint" style="font-weight:400">${x.tipo === 'cloud' ? 'nube · pasa por la Mac' : 'disco'}</span></span>
-      <span class="esp num" title="${x.tipo === 'cloud' ? 'OneDrive guarda primero en la Mac y después sube a la nube: este es el espacio de la Mac.' : ''}">${tam(x.libre)} libres ${x.tipo === 'cloud' ? 'en la Mac' : 'de ' + tam(x.total)}<div class="barra"><i style="width:${usado.toFixed(1)}%"></i></div></span>
-    </div>`;
-  }
+  if (!E.destinos.length) h += `<div class="vacio-txt">Conecta un disco externo o abre OneDrive.</div>`;
+  for (const x of E.destinos) h += destinoFila(x, d && d.ruta === x.ruta);
   h += `</div>`;
+
   if (d) {
+    const u = E.ultimo;
+    const ultimo = u && u.archivos
+      ? `Último respaldo aquí: <b>${fechaCorta(u.fecha)}</b> · ${fmt(u.archivos)} archivos registrados`
+      : 'Primera vez en esta carpeta: se copiará todo lo que falte.';
     h += `<h2>Carpeta</h2><div class="panel">
-      <div class="carpeta">${ic('folder')}<span class="ruta-txt">${esc(E.carpeta)}</span>
+      <div class="carpeta">${ic('folder')}
+        <div class="c-info"><div class="migas" title="${esc(E.carpeta)}">${migas(E.carpeta, d)}</div>
+          <div class="c-sub">${ultimo}</div></div>
         <button class="chico" onclick="elegirCarpeta()">Cambiar…</button></div>
       <label class="opcion"><input type="checkbox" ${E.separar_capturas ? 'checked' : ''} onchange="api().separar_capturas(this.checked).then(pintar)">
-        <span><b style="font-weight:550">Capturas de pantalla en su propia carpeta</b><br><span class="muted" style="font-size:12px">Quedan en «Capturas de pantalla/Año/Mes».</span></span></label>
+        <span><span class="o-t">Capturas de pantalla en su propia carpeta</span><span class="o-s">Quedan en «Capturas de pantalla/Año/Mes».</span></span></label>
     </div>`;
   }
-  h += `<div class="acciones"><span class="relleno"></span>
+  const falta = !E.iphone ? 'Conecta el iPhone para empezar.' : !d ? 'Elige un destino.' : 'Solo lee y compara; nada se copia todavía.';
+  h += `<div class="acciones"><span class="pista-txt">${falta}</span><span class="relleno"></span>
     <button class="primario" ${listo ? '' : 'disabled'} onclick="analizar()">Revisar qué falta</button></div>`;
   h += `<div class="pie">ibackup ${esc(E.version)} · IS del Norte</div>`;
   return h;
