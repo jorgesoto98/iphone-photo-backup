@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Respaldo de fotos del iPhone</title>
+<title>Respaldos</title>
 <style>
 :root {
   --bg: #f5f5f4;
@@ -218,6 +218,51 @@ table.datos th { color: var(--ink-2); font-weight: 600; }
 .pista-txt { font-size: 12px; color: var(--ink-2); }
 button.primario:disabled { background: var(--track); color: var(--ink-3); filter: none; opacity: 1; }
 .pie { font-size: 11px; color: var(--ink-3); margin-top: 26px; }
+
+/* copies hub */
+.ruta.oculta { display: none; }
+.lugares { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
+.lugar { display: flex; gap: 12px; align-items: center; padding: 14px 16px; }
+.lugar .tile, .copia .tile { width: 36px; height: 36px; border-radius: 9px; background: var(--track); display: grid; place-items: center; color: var(--ink-2); flex: none; }
+.lugar .t { font-weight: 600; }
+.lugar .s { font-size: 12px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; }
+.punto { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); flex: none; }
+.punto.ok { background: var(--ok); } .punto.alerta { background: var(--pending); }
+.copia { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.copia:last-child { border-bottom: 0; }
+.copia .par { display: flex; align-items: center; gap: 6px; color: var(--ink-3); }
+.copia .par svg.i.f { width: 14px; height: 14px; }
+.copia .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.copia .t { font-size: 15px; font-weight: 600; }
+.copia .s { font-size: 12px; color: var(--ink-2); }
+.copia .lado { display: flex; align-items: center; gap: 12px; }
+.cobertura { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--ink-2); margin-top: 18px; }
+button.liga { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 500; font-size: 13px; margin-bottom: 14px; }
+button.liga:hover { background: none; text-decoration: underline; }
+
+/* folder picker */
+.tabla { display: flex; flex-direction: column; }
+.fila { display: grid; grid-template-columns: 26px minmax(0, 1fr) 90px 90px 130px; align-items: center; gap: 8px;
+        padding: 0 16px; min-height: 36px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.fila:last-child { border-bottom: 0; }
+.fila.cab { min-height: 30px; font-size: 11px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+.fila .r { text-align: right; color: var(--ink-2); }
+.fila input { margin: 0; accent-color: var(--accent); width: 15px; height: 15px; }
+.fila .n { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fila .flechita { width: 14px; color: var(--ink-3); text-align: center; flex: none; }
+.fila.apagada { color: var(--ink-3); }
+.fila .nota { color: var(--ink-3); font-size: 12px; font-weight: 400; }
+.resumen { display: flex; align-items: center; gap: 16px; padding: 14px 18px; margin-top: 14px; }
+.resumen .txt { flex: 1; }
+.resumen .t { font-weight: 600; }
+.resumen .s { font-size: 12px; color: var(--ink-2); }
+select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+/* upload */
+.subcarpetas .fila { grid-template-columns: 22px minmax(0, 1fr) 200px 150px; min-height: 42px; }
+.mini { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
+.mini i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.giro.chico { width: 12px; height: 12px; display: inline-block; }
 </style>
 </head>
 <body>
@@ -262,7 +307,9 @@ let E = null;              // last state from Python
 let tablaAbierta = false;
 let ultimaFirma = '';
 
+const FASES_IPHONE = ['preparar', 'analizando', 'plan', 'copiando', 'listo'];
 function rutaHTML() {
+  if (E.subida && E.fase.startsWith('subi')) return rutaSubidaHTML();
   const ip = E.iphone;
   const origen = ip
     ? `<div class="extremo"><div class="icono">${ic('phone')}</div><div style="min-width:0">
@@ -289,6 +336,18 @@ function destinoActual() {
 }
 const relativa = (c, r) => (c && r && c.startsWith(r)) ? (c.slice(r.length).replace(/^\//, '') || '(raíz)') : (c || '');
 
+function rutaSubidaHTML() {
+  const s = E.subida, nubeD = E.destinos.find(d => d.tipo === 'cloud');
+  const sel = s.seleccion || [];
+  return `<div class="extremo"><div class="icono">${ic('disk')}</div><div style="min-width:0">
+      <div class="t">${esc(s.nombre)}</div>
+      <div class="s">${sel.length ? fmt(sel.length) + (sel.length === 1 ? ' carpeta elegida' : ' carpetas elegidas') : 'Elige qué subir'}</div></div></div>
+    <div class="flecha">${ic('arrow')}</div>
+    <div class="extremo destino-lado"><div style="min-width:0"><div class="t">OneDrive</div>
+      <div class="s">${nubeD && nubeD.cuenta ? tam(nubeD.libre) + ' libres en tu cuenta' : 'Cuenta conectada'}</div></div>
+      <div class="icono">${ic('cloud')}</div></div>`;
+}
+
 /* ---------- screens ---------- */
 
 function fechaCorta(iso) {
@@ -311,55 +370,231 @@ function esperaHTML() {
       <ol class="espera-pasos">${pasos.map(([i, t]) => `<li>${ic(i)}${t}</li>`).join('')}</ol></div>
   </div>`;
 }
-function destinoFila(x, sel) {
-  const usado = x.total ? 100 * (x.total - x.libre) / x.total : 0;
-  const sub = x.tipo === 'cloud'
-    ? `de ${tam(x.total)} en la nube · pasa por la Mac (${tam(x.mac_libre)} libres)`
-    : `de ${tam(x.total)} en el disco`;
-  const insignia = x.tipo !== 'cloud' ? ''
-    : x.cuenta ? `<span class="insignia ok" title="Espacio leído de tu cuenta de Microsoft con rclone">${ic('check')}Cuenta conectada</span>`
-    : `<span class="insignia" title="Calculado: plan de 1 TB menos lo que hay en la carpeta">aproximado</span>`;
-  return `<div class="destino ${sel ? 'sel' : ''}" data-ruta="${esc(x.ruta)}">
-    <span class="radio"></span>
-    <span class="d-icono">${ic(x.tipo === 'cloud' ? 'cloud' : 'disk')}</span>
-    <span class="d-info"><span class="d-nombre">${esc(x.nombre)}${insignia}</span>
-      <span class="d-sub num">${sub}</span></span>
-    <span class="d-libre num"><b>${tam(x.libre)}</b> libres
-      <span class="barra" title="${usado.toFixed(0)}% ocupado"><i style="width:${Math.max(usado, 0.8).toFixed(1)}%"></i></span></span>
-  </div>`;
+function lugaresHTML() {
+  const ip = E.iphone;
+  const t = (icono, nombre, punto, texto) => `<div class="panel lugar"><span class="tile">${ic(icono)}</span>
+    <div style="min-width:0"><div class="t">${esc(nombre)}</div><div class="s"><span class="punto ${punto}"></span>${texto}</div></div></div>`;
+  let h = '<div class="lugares">';
+  h += ip ? t('phone', ip.nombre, 'ok', `${esc(ip.modelo)}${ip.total ? ' · ' + tam(ip.libre) + ' libres' : ''}`)
+     : E.aviso_iphone ? t('phone', 'iPhone', 'alerta', esc(E.aviso_iphone))
+     : t('phone', 'iPhone', '', 'Conéctalo por cable');
+  for (const d of E.destinos.filter(d => d.tipo === 'disk'))
+    h += t('disk', d.nombre, 'ok', `${tam(d.libre)} libres de ${tam(d.total)}`);
+  for (const b of E.bloqueados || []) h += t('disk', b.nombre, 'alerta', 'Bloqueado: pon tu huella para abrirlo');
+  if (!E.destinos.some(d => d.tipo === 'disk') && !(E.bloqueados || []).length) h += t('disk', 'Disco', '', 'Conecta el T7 o un disco externo');
+  const nubeD = E.destinos.find(d => d.tipo === 'cloud');
+  h += E.nube.remoto ? t('cloud', 'OneDrive', 'ok', `Cuenta conectada${nubeD && nubeD.cuenta ? ' · ' + tam(nubeD.libre) + ' libres' : ''}`)
+     : t('cloud', 'OneDrive', '', E.nube.conectando ? 'Inicia sesión en el navegador…' : 'Cuenta sin conectar');
+  return h + '</div>';
+}
+function copiaFila(de, a, titulo, sub, boton, pista) {
+  return `<div class="copia"><div class="par"><span class="tile">${ic(de)}</span><svg class="i f"><use href="#i-arrow"/></svg><span class="tile">${ic(a)}</span></div>
+    <div class="txt"><span class="t">${titulo}</span><span class="s">${sub}</span></div>
+    <div class="lado">${pista ? `<span class="pista-txt">${pista}</span>` : ''}${boton}</div></div>`;
+}
+function ultimoTxt(u) {
+  return u && u.archivos ? `Último respaldo: ${fechaCorta(u.fecha)} · ${fmt(u.archivos)} archivos` : 'Sin respaldos aquí todavía';
+}
+function fotosEnNube() {
+  const subidas = Object.values(E.subidas || {}).filter(x => (x.carpetas || []).some(r => r === 'Fotos' || r.includes('Fotos iPhone')));
+  subidas.sort((x, y) => (y.fecha || '').localeCompare(x.fecha || ''));
+  const nubeD = E.destinos.find(d => d.tipo === 'cloud');
+  const fechas = [subidas[0] && subidas[0].fecha, nubeD && nubeD.ultimo && nubeD.ultimo.fecha].filter(Boolean).sort();
+  return fechas.length ? fechas[fechas.length - 1] : null;
 }
 function inicioHTML() {
+  let h = `<h1>Respaldos</h1><p class="lead">Tus fotos en dos lugares: un disco y OneDrive.</p>`;
+  if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
+  h += lugaresHTML();
+  h += `<h2>Copias</h2><div class="panel">`;
+  const sinIphone = E.iphone ? '' : 'Conecta el iPhone';
+  for (const d of E.destinos) {
+    const nube = d.tipo === 'cloud';
+    const sub = nube ? `Pasa por la Mac: necesita espacio en ella (${tam(d.mac_libre)} libres hoy)${d.ultimo && d.ultimo.archivos ? ' · ' + ultimoTxt(d.ultimo) : ''}`
+                     : ultimoTxt(d.ultimo) + ', por año y mes';
+    h += copiaFila('phone', nube ? 'cloud' : 'disk', `Fotos del iPhone ${nube ? 'a OneDrive' : 'al ' + esc(d.nombre)}`, sub,
+      `<button class="${E.iphone ? 'primario' : ''}" ${E.iphone ? '' : 'disabled'} data-copia="${esc(d.ruta)}">Copiar</button>`, sinIphone);
+  }
+  const discos = E.destinos.filter(d => d.tipo === 'disk');
+  for (const d of discos) {
+    const pend = E.pendiente && E.pendiente.disco === d.ruta ? E.pendiente : null;
+    const ult = (E.subidas || {})[d.nombre];
+    let sub = pend ? `Subida sin terminar: ${fmt(pend.seleccion.length)} ${pend.seleccion.length === 1 ? 'carpeta' : 'carpetas'}; sigue donde se quedó`
+            : ult ? `Última subida: ${fechaCorta(ult.fecha)} · ${tam(ult.bytes)}` : 'Directo a la nube, sin ocupar la Mac';
+    let boton, pista = '';
+    if (!E.nube.rclone) { boton = ''; sub = 'Necesita rclone: en Terminal, brew install rclone'; }
+    else if (!E.nube.remoto) boton = E.nube.conectando ? `<button disabled>Esperando…</button>` : `<button class="primario" onclick="conectar()">Conectar OneDrive</button>`;
+    else boton = `<button class="primario" data-subida="${esc(d.ruta)}">${pend ? 'Seguir subiendo' : 'Elegir carpetas'}</button>`;
+    if (!E.nube.remoto && E.nube.conectando) pista = 'Inicia sesión en el navegador';
+    h += copiaFila('disk', 'cloud', `Carpetas del ${esc(d.nombre)} a OneDrive`, sub, boton, pista);
+  }
+  if (!discos.length) h += copiaFila('disk', 'cloud', 'Carpetas de un disco a OneDrive', 'Directo a la nube, sin ocupar la Mac', '<button disabled>Elegir carpetas</button>',
+    (E.bloqueados || []).length ? 'Desbloquea el disco' : 'Conecta el disco');
+  h += `</div>`;
+  const enDisco = discos.map(d => d.ultimo && d.ultimo.fecha).filter(Boolean).sort().pop();
+  const enNube = fotosEnNube();
+  h += `<div class="cobertura">${ic(enDisco && enNube ? 'check' : 'alert')}Fotos del iPhone · en disco: ${enDisco ? fechaCorta(enDisco) : 'sin copia'} · en OneDrive: ${enNube ? fechaCorta(enNube) : 'sin copia'}</div>`;
+  h += `<div class="pie">ibackup ${esc(E.version)} · IS del Norte</div>`;
+  return h;
+}
+function prepararHTML() {
   const d = destinoActual();
-  const listo = E.iphone && d;
-  let h = `<h1>Respaldar fotos y videos</h1>
-    <p class="lead">Copia del iPhone lo que aún no está en el destino, acomodado por año y mes. Cada archivo se verifica al copiarse.</p>`;
+  if (!d) return `<button class="liga" onclick="volver()">‹ Respaldos</button><h1>El destino se desconectó</h1>`;
+  const nube = d.tipo === 'cloud';
+  let h = `<button class="liga" onclick="volver()">‹ Respaldos</button>
+    <h1>Fotos del iPhone ${nube ? 'a OneDrive' : 'al ' + esc(d.nombre)}</h1>
+    <p class="lead">Copia lo que aún no está ahí, acomodado por año y mes, y verifica cada archivo.</p>`;
   if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
   if (E.aviso_iphone) h += `<div class="aviso">${ic('alert')}<div>${esc(E.aviso_iphone)}</div></div>`;
   else if (!E.iphone) h += esperaHTML();
+  if (nube) h += `<div class="aviso">${ic('alert')}<div><b>Pasa por la Mac</b>OneDrive guarda primero en la Mac (${tam(d.mac_libre)} libres) y luego sube. Si se llena, la copia se pausa hasta que liberes espacio.</div></div>`;
+  const u = E.ultimo;
+  const ultimo = u && u.archivos
+    ? `Último respaldo aquí: <b>${fechaCorta(u.fecha)}</b> · ${fmt(u.archivos)} archivos registrados`
+    : 'Primera vez en esta carpeta: se copiará todo lo que falte.';
+  h += `<div class="panel">
+    <div class="carpeta">${ic('folder')}
+      <div class="c-info"><div class="migas" title="${esc(E.carpeta)}">${migas(E.carpeta, d)}</div>
+        <div class="c-sub">${ultimo}</div></div>
+      <button class="chico" onclick="elegirCarpeta()">Cambiar…</button></div>
+    <label class="opcion"><input type="checkbox" ${E.separar_capturas ? 'checked' : ''} onchange="api().separar_capturas(this.checked).then(pintar)">
+      <span><span class="o-t">Capturas de pantalla en su propia carpeta</span><span class="o-s">Quedan en «Capturas de pantalla/Año/Mes».</span></span></label>
+  </div>`;
+  h += `<div class="acciones"><span class="pista-txt">${E.iphone ? 'Primero solo revisa y compara; la copia empieza cuando la confirmes.' : 'Conecta el iPhone para empezar.'}</span><span class="relleno"></span>
+    <button class="primario" ${E.iphone ? '' : 'disabled'} onclick="analizar()">Revisar qué falta</button></div>`;
+  return h;
+}
 
-  h += `<h2>Destino</h2><div class="panel destinos">`;
-  if (!E.destinos.length) h += `<div class="vacio-txt">Conecta un disco externo o abre OneDrive.</div>`;
-  for (const x of E.destinos) h += destinoFila(x, d && d.ruta === x.ruta);
-  h += `</div>`;
+/* ---------- disk → OneDrive ---------- */
 
-  if (d) {
-    const u = E.ultimo;
-    const ultimo = u && u.archivos
-      ? `Último respaldo aquí: <b>${fechaCorta(u.fecha)}</b> · ${fmt(u.archivos)} archivos registrados`
-      : 'Primera vez en esta carpeta: se copiará todo lo que falte.';
-    h += `<h2>Carpeta</h2><div class="panel">
-      <div class="carpeta">${ic('folder')}
-        <div class="c-info"><div class="migas" title="${esc(E.carpeta)}">${migas(E.carpeta, d)}</div>
-          <div class="c-sub">${ultimo}</div></div>
-        <button class="chico" onclick="elegirCarpeta()">Cambiar…</button></div>
-      <label class="opcion"><input type="checkbox" ${E.separar_capturas ? 'checked' : ''} onchange="api().separar_capturas(this.checked).then(pintar)">
-        <span><span class="o-t">Capturas de pantalla en su propia carpeta</span><span class="o-s">Quedan en «Capturas de pantalla/Año/Mes».</span></span></label>
-    </div>`;
+const padreDe = (rel) => rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : null;
+function selActual() { return (E.subida && E.subida.seleccion) || []; }
+function marcada(rel) { return selActual().some(a => a === rel || rel.startsWith(a + '/')); }
+function mixta(rel) { return !marcada(rel) && selActual().some(a => a.startsWith(rel + '/')); }
+function alternar(rel) {
+  const filas = E.subida.filas;
+  let sel = selActual().slice();
+  if (marcada(rel)) {
+    const anc = sel.find(a => a !== rel && rel.startsWith(a + '/'));
+    if (!anc) sel = sel.filter(x => x !== rel);
+    else {
+      sel = sel.filter(x => x !== anc);
+      let actual = anc;
+      while (actual !== rel) {
+        const hijos = filas.filter(f => padreDe(f.rel) === actual);
+        const sig = hijos.find(f => rel === f.rel || rel.startsWith(f.rel + '/'));
+        for (const f of hijos) if (f !== sig && !f.bloqueada) sel.push(f.rel);
+        actual = sig.rel;
+      }
+    }
+  } else {
+    sel = sel.filter(x => !x.startsWith(rel + '/'));
+    sel.push(rel);
   }
-  const falta = !E.iphone ? 'Conecta el iPhone para empezar.' : !d ? 'Elige un destino.' : 'Solo lee y compara; nada se copia todavía.';
-  h += `<div class="acciones"><span class="pista-txt">${falta}</span><span class="relleno"></span>
-    <button class="primario" ${listo ? '' : 'disabled'} onclick="analizar()">Revisar qué falta</button></div>`;
-  h += `<div class="pie">ibackup ${esc(E.version)} · IS del Norte</div>`;
+  api().seleccionar(sel).then(pintar);
+}
+function enNubeTxt(f) {
+  if (f.bloqueada) return '';
+  if (!f.nube || f.bytes == null) return '<span class="faint">…</span>';
+  if (!f.nube.archivos) return 'Nueva';
+  if (f.nube.archivos >= f.archivos && f.nube.bytes >= f.bytes * 0.999) return '<span style="color:var(--ok)">Al día</span>';
+  const falta = f.bytes - f.nube.bytes;
+  return falta > 0 ? 'Faltan ' + tam(falta) : `Faltan ${fmt(f.archivos - f.nube.archivos)} archivos`;
+}
+function elegidas() {
+  const filas = Object.fromEntries(E.subida.filas.map(f => [f.rel, f]));
+  return selActual().map(r => filas[r]).filter(Boolean).filter(f => !f.bloqueada);
+}
+function carpetasHTML() {
+  const s = E.subida;
+  const discos = E.destinos.filter(d => d.tipo === 'disk');
+  let h = `<button class="liga" onclick="volver()">‹ Respaldos</button>
+    <div style="display:flex;align-items:flex-end;gap:16px"><div style="flex:1">
+      <h1>Carpetas del ${esc(s.nombre)} a OneDrive</h1>
+      <p class="lead" style="margin:0">Marca lo que quieres subir. En OneDrive queda con las mismas carpetas; lo que ya está arriba no se vuelve a subir.</p></div>
+      ${discos.length > 1 ? `<select onchange="api().elegir_disco(this.value).then(pintar)">${discos.map(d => `<option value="${esc(d.ruta)}" ${d.ruta === s.disco ? 'selected' : ''}>Desde: ${esc(d.nombre)}</option>`).join('')}</select>` : ''}
+    </div>`;
+  if (E.error) h += `<div class="aviso error" style="margin-top:14px">${ic('alert')}<div>${esc(E.error)}</div></div>`;
+  h += `<div class="panel tabla" style="margin-top:16px"><div class="fila cab"><span></span><span>Carpeta</span><span class="r">Archivos</span><span class="r">Tamaño</span><span class="r">En OneDrive</span></div>`;
+  if (!s.filas.length) h += `<div class="vacio-txt">Este disco no tiene carpetas.</div>`;
+  for (const f of s.filas) {
+    const sangria = 14 + f.nivel * 22;
+    const flecha = f.tiene_hijos && !f.bloqueada ? `<span class="flechita" data-abrir="${esc(f.rel)}">${f.abierta ? '▾' : '▸'}</span>` : '<span class="flechita"></span>';
+    h += `<div class="fila ${f.bloqueada ? 'apagada' : ''}">
+      <input type="checkbox" data-rel="${esc(f.rel)}" ${marcada(f.rel) ? 'checked' : ''} ${mixta(f.rel) ? 'data-mixta="1"' : ''} ${f.bloqueada ? 'disabled' : ''} aria-label="${esc(f.nombre)}">
+      <span class="n" style="padding-left:${sangria - 14}px">${flecha}${ic('folder')}<span style="${f.nivel ? '' : 'font-weight:600'}">${esc(f.nombre)}</span>${f.bloqueada ? `<span class="nota">· ${esc(f.bloqueada)}</span>` : f.nombre === 'Backups' && !f.nivel ? '<span class="nota">· respaldos encriptados del iPhone</span>' : ''}</span>
+      <span class="r num">${f.bloqueada ? '—' : f.archivos == null ? '<span class="faint">midiendo…</span>' : fmt(f.archivos)}</span>
+      <span class="r num">${f.bloqueada ? '—' : f.bytes == null ? '' : tam(f.bytes)}</span>
+      <span class="r">${enNubeTxt(f)}</span></div>`;
+  }
+  h += `</div>`;
+  const xs = elegidas();
+  const midiendo = xs.some(f => f.bytes == null);
+  const bytes = xs.reduce((a, f) => a + (f.bytes || 0), 0), archivos = xs.reduce((a, f) => a + (f.archivos || 0), 0);
+  const faltan = xs.reduce((a, f) => a + Math.max(0, (f.bytes || 0) - ((f.nube && f.nube.bytes) || 0)), 0);
+  const vel = s.velocidad_previa || 15 * 1048576;
+  const nubeD = E.destinos.find(d => d.tipo === 'cloud');
+  const noCabe = nubeD && nubeD.cuenta && faltan > nubeD.libre;
+  let t = 'Marca al menos una carpeta', st = '';
+  if (xs.length) {
+    t = midiendo ? 'Midiendo lo que elegiste…' : `${tam(bytes)} · ${fmt(archivos)} archivos · unas ${duracion(faltan / vel)}`;
+    st = noCabe ? `No cabe: hay ${tam(nubeD.libre)} libres en tu cuenta de OneDrive.` : `Queda en OneDrive › ${esc(xs[0].rel.split('/')[0])}${nubeD && nubeD.cuenta ? ' · ' + tam(nubeD.libre) + ' libres en tu cuenta' : ''}`;
+  }
+  h += `<div class="panel resumen"><div class="txt"><div class="t num">${t}</div><div class="s">${st}</div></div>
+    <button class="primario" ${xs.length && !midiendo && !noCabe ? '' : 'disabled'} onclick="subir()">Subir${xs.length && !midiendo ? ' ' + tam(bytes) : ''}</button></div>`;
+  return h;
+}
+function estadoCarpeta(c) {
+  const marca = { listo: `<span style="color:var(--ok)">${ic('check')}</span>`, con_problemas: `<span style="color:var(--pending)">${ic('alert')}</span>` }[c.estado]
+    || (['subiendo', 'comparando', 'verificando'].includes(c.estado) ? '<span class="giro chico"></span>' : `<span class="faint">${ic('dot')}</span>`);
+  const txt = { listo: `${tam(c.bytes)} · listo`, con_problemas: `${fmt(c.malos)} por revisar`, comparando: 'comparando con OneDrive',
+    verificando: 'verificando', subiendo: `${tam(c.hecho)} de ${tam(c.bytes)}`, pausado: `${tam(c.hecho)} de ${tam(c.bytes)} · en pausa` }[c.estado]
+    || `${tam(c.bytes)} · en espera`;
+  const pct = c.bytes ? 100 * c.hecho / c.bytes : (c.estado === 'listo' ? 100 : 0);
+  return `<div class="fila"><span>${marca}</span><span class="n" style="font-weight:${c.estado === 'espera' ? 400 : 550}">${esc(c.nombre)}</span>
+    <span class="mini"><i style="width:${pct.toFixed(1)}%"></i></span><span class="r num">${txt}</span></div>`;
+}
+function subiendoHTML() {
+  const g = E.subida.progreso;
+  const pct = g.total_bytes ? 100 * g.bytes / g.total_bytes : 0;
+  const pausado = g.pausado;
+  const restante = g.velocidad ? (g.total_bytes - g.bytes) / g.velocidad : null;
+  let h = `<h1>${pausado ? 'Subida en pausa' : 'Subiendo a OneDrive'}</h1>
+    <p class="lead">${pausado ? 'Lo subido ya está en OneDrive. «Seguir» continúa donde se quedó.' : 'Del disco directo a la nube. Si se corta, al volver sigue donde se quedó.'}</p>`;
+  if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
+  h += `<div class="panel progreso-grande">
+    <div style="display:flex;align-items:baseline;gap:14px"><span class="pct num">${pct.toFixed(pct < 10 ? 1 : 0)}%</span>
+      <span class="muted num">${tam(g.bytes)} de ${tam(g.total_bytes)} · ${fmt(g.archivos)} de ${fmt(g.total_archivos)} archivos</span></div>
+    <div class="pista-grande"><i style="width:${pct.toFixed(2)}%"></i></div>
+    <div class="datos-copia num" style="grid-template-columns:1fr 1fr 2fr">
+      <div><div class="v">${!pausado && g.velocidad ? (g.velocidad / 1048576).toFixed(1) + ' MB/s' : '—'}</div><div class="l">velocidad</div></div>
+      <div><div class="v">${pausado ? '—' : duracion(restante)}</div><div class="l">falta</div></div>
+      <div style="min-width:0"><div class="v" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500">${esc(g.actual) || '—'}</div><div class="l">ahora</div></div>
+    </div>
+    ${g.errores ? `<div class="actual" style="color:var(--err-ink)">${fmt(g.errores)} avisos de rclone · se reintentan solos</div>` : ''}
+  </div>
+  <div class="panel tabla subcarpetas" style="margin-top:16px">${g.carpetas.map(estadoCarpeta).join('')}</div>
+  <div class="acciones"><span class="pista-txt">${pausado ? '' : 'La Mac se mantiene despierta mientras sube. Deja el disco conectado.'}</span><span class="relleno"></span>
+    ${pausado ? `<button onclick="volver()">Volver a Respaldos</button><button class="primario" onclick="seguir()">Seguir</button>` : `<button onclick="pausar()">Pausar</button>`}</div>`;
+  return h;
+}
+function subidaListaHTML() {
+  const r = E.subida.resultado;
+  const ok = !r.problemas.length;
+  let h = `<div class="cierre ${ok ? '' : 'incompleto'}"><div class="sello">${ic(ok ? 'check' : 'alert')}</div><div>
+    <h1>${ok ? 'Todo está en OneDrive' : 'Subida con archivos por revisar'}</h1>
+    <p class="lead">${fmt(r.archivos)} archivos · ${tam(r.bytes)} · ${fmt(r.verificados)} comparados con su huella en la nube.</p></div></div>`;
+  h += `<div class="panel tabla"><div class="fila cab" style="grid-template-columns:22px minmax(0,1fr) 110px 90px"><span></span><span>Carpeta</span><span class="r">Archivos</span><span class="r">Tamaño</span></div>
+    ${r.carpetas.map(c => `<div class="fila" style="grid-template-columns:22px minmax(0,1fr) 110px 90px"><span style="color:${c.malos ? 'var(--pending)' : 'var(--ok)'}">${ic(c.malos ? 'alert' : 'check')}</span>
+      <span class="n">${esc(c.nombre)}${c.malos ? `<span class="nota">· ${fmt(c.malos)} por revisar</span>` : ''}</span><span class="r num">${fmt(c.archivos)}</span><span class="r num">${tam(c.bytes)}</span></div>`).join('')}</div>`;
+  if (!ok) h += `<h2>Por revisar</h2><div class="panel" style="padding:12px 16px;font-size:12px" class="muted">${r.problemas.slice(0, 8).map(esc).join('<br>')}${r.problemas.length > 8 ? '<br>…' : ''}</div>`;
+  const fotos = r.carpetas.some(c => c.nombre === 'Fotos' || c.nombre.includes('Fotos iPhone'));
+  const enDisco = E.destinos.some(d => d.tipo === 'disk' && d.ultimo && d.ultimo.archivos);
+  if (ok && fotos && enDisco) h += `<div class="panel" style="padding:14px 18px;margin-top:16px;display:flex;gap:12px;align-items:center">
+      <span style="color:var(--accent)">${ic('check')}</span><div><b>Fotos del iPhone: en el disco y en OneDrive</b><div class="muted" style="font-size:12px">Con las dos copias al día ya puedes liberar espacio en el iPhone.</div></div></div>`;
+  h += `<div class="acciones"><button onclick="volver()">Volver a Respaldos</button><span class="relleno"></span>
+    ${ok ? '' : '<button onclick="subir()">Subir lo que falta</button>'}
+    <button class="primario" onclick="api().abrir_onedrive()">Abrir OneDrive</button></div>`;
   return h;
 }
 
@@ -490,8 +725,12 @@ function listoHTML() {
 function pintar(estado) {
   if (estado) E = estado;
   if (!E) return;
-  document.getElementById('ruta').innerHTML = rutaHTML();
-  const vistas = { inicio: inicioHTML, analizando: pasosHTML, plan: planHTML, copiando: copiaHTML, listo: listoHTML };
+  const ruta = document.getElementById('ruta');
+  ruta.classList.toggle('oculta', E.fase === 'inicio');
+  if (E.fase !== 'inicio') ruta.innerHTML = rutaHTML();
+  const vistas = { inicio: inicioHTML, preparar: prepararHTML, analizando: pasosHTML, plan: planHTML,
+                   copiando: copiaHTML, listo: listoHTML, subida_carpetas: carpetasHTML,
+                   subiendo: subiendoHTML, subida_lista: subidaListaHTML };
   const html = vistas[E.fase]();
   if (E.fase === 'copiando' && ultimaFirma.startsWith('copiando')) {
     // update in place so the thumbnails don't flicker
@@ -510,12 +749,20 @@ function pintar(estado) {
   if (html !== ultimaFirma.slice(E.fase.length)) {
     document.getElementById('pantalla').innerHTML = html;
     ultimaFirma = E.fase + html;
+    document.querySelectorAll('input[data-mixta]').forEach(x => { x.indeterminate = true; });
   }
 }
 
 document.addEventListener('click', (ev) => {
-  const fila = ev.target.closest('.destino[data-ruta]');
-  if (fila && E.fase === 'inicio') api().usar_destino(fila.dataset.ruta).then(pintar);
+  const b = ev.target.closest('[data-copia],[data-subida],[data-abrir]');
+  if (!b) return;
+  if (b.dataset.copia) api().ir_copia(b.dataset.copia).then(pintar);
+  else if (b.dataset.subida) api().ir_subida(b.dataset.subida).then(pintar);
+  else if (b.dataset.abrir) api().abrir_carpeta(b.dataset.abrir).then(pintar);
+});
+document.addEventListener('change', (ev) => {
+  const x = ev.target.closest('input[data-rel]');
+  if (x) alternar(x.dataset.rel);
 });
 const tip = document.getElementById('tip');
 document.addEventListener('mousemove', (ev) => {
@@ -534,18 +781,22 @@ const detener = () => api().detener().then(pintar);
 const volver = () => { tablaAbierta = false; api().volver().then(pintar); };
 const elegirCarpeta = () => api().elegir_carpeta().then(pintar);
 const mostrarEnFinder = () => api().mostrar_en_finder();
+const conectar = () => api().conectar_onedrive().then(pintar);
+const subir = () => api().subir().then(pintar);
+const pausar = () => api().pausar().then(pintar);
+const seguir = () => api().seguir().then(pintar);
 
 let ultimaBusqueda = 0;
 async function ciclo() {
   try {
-    if (!E || (E.fase === 'inicio' && Date.now() - ultimaBusqueda > 3000)) {
+    if (!E || (['inicio', 'preparar'].includes(E.fase) && Date.now() - ultimaBusqueda > 3000)) {
       ultimaBusqueda = Date.now();
       pintar(await api().buscar());
     } else {
       pintar(await api().estado());
     }
   } catch (e) { console.error(e); }
-  setTimeout(ciclo, E && E.fase === 'inicio' ? 1000 : 500);
+  setTimeout(ciclo, E && ['inicio', 'preparar'].includes(E.fase) ? 1000 : 500);
 }
 window.addEventListener('pywebviewready', ciclo);
 </script>

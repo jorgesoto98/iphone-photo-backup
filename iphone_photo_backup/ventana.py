@@ -19,7 +19,7 @@ import time
 from collections import Counter, deque
 from pathlib import Path
 
-from . import __version__, cli
+from . import __version__, cli, nube
 
 HTML = Path(__file__).with_name("ventana.html")
 CONFIG = Path.home() / "Library" / "Application Support" / "ibackup" / "ventana.json"
@@ -118,6 +118,8 @@ class Api:
         self._thumb_busy = False
         self._last_thumb = 0
         self._speed = deque(maxlen=40)
+        self._proc = None              # running rclone, if any
+        self._caffeinate = None
         self._estado = self._inicial()
         THUMBS.mkdir(parents=True, exist_ok=True)
 
@@ -127,7 +129,9 @@ class Api:
         cfg = _leer_config()
         return {
             'version': __version__,
-            'fase': 'inicio',          # inicio · analizando · plan · copiando · listo
+            # inicio (copias) · preparar · analizando · plan · copiando · listo
+            # carpetas · subiendo · subida_lista
+            'fase': 'inicio',
             'iphone': None,
             'aviso_iphone': None,
             'destinos': [],
@@ -142,6 +146,11 @@ class Api:
             'resultado': None,
             'error': None,
             'ultimo': None,
+            'bloqueados': [],
+            'nube': {'rclone': False, 'remoto': None, 'conectando': False},
+            'subidas': cfg.get('subidas', {}),
+            'pendiente': cfg.get('subida_pendiente'),
+            'subida': None,
         }
 
     def _set(self, **kw):
@@ -184,7 +193,16 @@ class Api:
                     usado = self._usado_nube(path)
                     plan = int(_leer_config().get('plan_nube_gb', PLAN_NUBE / 1024**3) * 1024**3)
                     destino.update(total=plan, libre=max(plan - usado, 0), usado=usado, cuenta=False)
+            destino['ultimo'] = self._ultimo_respaldo(self._carpeta_sugerida([destino]))
             destinos.append(destino)
+
+        bloqueados = []
+        for vol in sorted(Path('/Volumes').iterdir()):
+            try:
+                if (vol / 'This is Read Only partition.txt').exists() and not os.access(vol, os.W_OK):
+                    bloqueados.append({'ruta': str(vol), 'nombre': vol.name})
+            except OSError:
+                pass
 
         iphone, aviso = None, None
         try:
@@ -210,8 +228,13 @@ class Api:
         carpeta = self._estado['carpeta']
         if not carpeta or not any(carpeta.startswith(d['ruta']) for d in destinos):
             carpeta = self._carpeta_sugerida(destinos)
+        with self._lock:
+            conectando = self._estado['nube']['conectando']
+        cfg = _leer_config()
         self._set(iphone=iphone, aviso_iphone=aviso, destinos=destinos, carpeta=carpeta,
-                  ultimo=self._ultimo_respaldo(carpeta))
+                  ultimo=self._ultimo_respaldo(carpeta), bloqueados=bloqueados,
+                  nube={'rclone': bool(nube.rclone_bin()), 'remoto': nube.remoto(), 'conectando': conectando},
+                  subidas=cfg.get('subidas', {}), pendiente=cfg.get('subida_pendiente'))
         return self.estado()
 
     def _cuenta_nube(self, raiz):
@@ -273,13 +296,15 @@ class Api:
             mtime = os.path.getmtime(path)
         except OSError:
             return None
-        hit = getattr(self, '_cache_ultimo', None)
-        if hit and hit[0] == (path, mtime):
+        cache = getattr(self, '_cache_ultimo', {})
+        hit = cache.get(path)
+        if hit and hit[0] == mtime:
             return hit[1]
         registros = cli.load_manifest(carpeta)
         fechas = [r.get('at') for r in registros.values() if r.get('at')]
         dato = {'archivos': len(registros), 'fecha': max(fechas) if fechas else None}
-        self._cache_ultimo = ((path, mtime), dato)
+        cache[path] = (mtime, dato)
+        self._cache_ultimo = cache
         return dato
 
     def _info_iphone(self, serial):
@@ -310,9 +335,14 @@ class Api:
             return os.path.join(destinos[0]['ruta'], "Fotos iPhone")
         return None
 
-    def usar_destino(self, ruta):
-        carpeta = self._carpeta_sugerida([{'ruta': ruta}]) if ruta else None
-        self._set(carpeta=carpeta, ultimo=self._ultimo_respaldo(carpeta))
+    def ir_copia(self, ruta):
+        """Open the iPhone → `ruta` copy: keep the saved folder if it lives there."""
+        guardada = _leer_config().get('carpeta')
+        if guardada and (guardada == ruta or guardada.startswith(ruta + os.sep)):
+            carpeta = guardada
+        else:
+            carpeta = self._carpeta_sugerida([{'ruta': ruta}])
+        self._set(fase='preparar', carpeta=carpeta, ultimo=self._ultimo_respaldo(carpeta), error=None)
         return self.estado()
 
     def elegir_carpeta(self):
@@ -587,6 +617,304 @@ class Api:
                 pass
             self._manifest_fh = None
 
+    # ---------- OneDrive account ----------
+
+    def conectar_onedrive(self):
+        """Microsoft sign-in in the browser; rclone keeps the permission on this Mac only."""
+        if not nube.rclone_bin() or self._estado['nube']['conectando']:
+            return self.estado()
+
+        def esperar():
+            proc = nube.conectar()
+            proc.wait()
+            with self._lock:
+                self._estado['nube'] = {'rclone': True, 'remoto': nube.remoto(fresco=True), 'conectando': False}
+            self._cache_cuenta = None
+
+        with self._lock:
+            self._estado['nube'] = dict(self._estado['nube'], conectando=True)
+        threading.Thread(target=esperar, daemon=True).start()
+        return self.estado()
+
+    # ---------- disk → OneDrive ----------
+
+    def ir_subida(self, disco):
+        """Folder picker for uploading `disco` to OneDrive. Sizes fill in as they are measured."""
+        if self._worker and self._worker.is_alive():
+            return self.estado()
+        rem = nube.remoto()
+        if not rem or not os.path.isdir(disco):
+            self._set(error="Conecta el disco y tu cuenta de OneDrive.")
+            return self.estado()
+        pend = _leer_config().get('subida_pendiente') or {}
+        seleccion = pend.get('seleccion', []) if pend.get('disco') == disco else []
+        filas = [self._fila(disco, n, 0) for n in nube.subcarpetas(disco)]
+        if not seleccion:
+            seleccion = [f['rel'] for f in filas if f['rel'] == 'Fotos']
+        self._set(fase='subida_carpetas', error=None, subida={
+            'disco': disco, 'nombre': os.path.basename(disco), 'remoto': rem,
+            'filas': filas, 'seleccion': seleccion, 'progreso': None, 'resultado': None,
+            'velocidad_previa': _leer_config().get('velocidad_subida')})
+        self._run += 1
+        threading.Thread(target=self._medir, args=([f['rel'] for f in filas], self._run), daemon=True).start()
+        # a saved selection of subfolders: open their parents so they show in the list
+        for rel in seleccion:
+            partes = rel.split('/')
+            for k in range(1, len(partes)):
+                padre = '/'.join(partes[:k])
+                fila = self._fila_get(padre)
+                if fila and not fila['abierta']:
+                    self.abrir_carpeta(padre)
+        return self.estado()
+
+    def _fila(self, disco, rel, nivel):
+        ruta = os.path.join(disco, rel)
+        return {'rel': rel, 'nombre': os.path.basename(rel), 'nivel': nivel,
+                'bytes': None, 'archivos': None, 'nube': None,
+                'bloqueada': nube.no_subible(ruta),
+                'tiene_hijos': bool(nube.subcarpetas(ruta)), 'abierta': False}
+
+    def _medir(self, rels, run):
+        """Local size first (fast, from the disk), then what OneDrive already has."""
+        sub = self._estado['subida']
+        disco, rem = sub['disco'], sub['remoto']
+        sigue = lambda: self._run == run
+        for rel in rels:
+            if not sigue():
+                return
+            b, n = nube.medir(os.path.join(disco, rel), sigue)
+            self._fila_set(rel, bytes=b, archivos=n)
+        for rel in rels:
+            if not sigue():
+                return
+            fila = self._fila_get(rel)
+            if fila and not fila['bloqueada']:
+                r = nube.en_nube(rem, rel)
+                if r is not None:
+                    self._fila_set(rel, nube={'bytes': r[0], 'archivos': r[1]})
+
+    def _fila_get(self, rel):
+        with self._lock:
+            sub = self._estado.get('subida') or {}
+            return next((f for f in sub.get('filas', []) if f['rel'] == rel), None)
+
+    def _fila_set(self, rel, **kw):
+        with self._lock:
+            sub = self._estado.get('subida') or {}
+            for f in sub.get('filas', []):
+                if f['rel'] == rel:
+                    f.update(kw)
+
+    def abrir_carpeta(self, rel):
+        """Show or hide the folders inside `rel` in the list."""
+        with self._lock:
+            sub = self._estado['subida']
+            filas = sub['filas']
+            i = next(k for k, f in enumerate(filas) if f['rel'] == rel)
+            padre = filas[i]
+            if padre['abierta']:
+                padre['abierta'] = False
+                sub['filas'] = [f for f in filas if not f['rel'].startswith(rel + '/')]
+                return json.loads(json.dumps(self._estado, default=str))
+            padre['abierta'] = True
+            hijos = [self._fila(sub['disco'], f"{rel}/{n}", padre['nivel'] + 1)
+                     for n in nube.subcarpetas(os.path.join(sub['disco'], rel))]
+            sub['filas'] = filas[:i + 1] + hijos + filas[i + 1:]
+            run = self._run
+        threading.Thread(target=self._medir, args=([h['rel'] for h in hijos], run), daemon=True).start()
+        return self.estado()
+
+    def seleccionar(self, rels):
+        with self._lock:
+            self._estado['subida']['seleccion'] = list(rels)
+        return self.estado()
+
+    def elegir_disco(self, disco):
+        return self.ir_subida(disco)
+
+    def subir(self):
+        if self._worker and self._worker.is_alive():
+            return self.estado()
+        sub = self._estado['subida']
+        filas = {f['rel']: f for f in sub['filas']}
+        rels = [r for r in sub['seleccion'] if r in filas and not filas[r]['bloqueada']]
+        if not rels or any(filas[r]['bytes'] is None for r in rels):
+            return self.estado()
+        cfg = _leer_config()
+        cfg['subida_pendiente'] = {'disco': sub['disco'], 'seleccion': rels}
+        _guardar_config(cfg)
+        carpetas = [{'rel': r, 'nombre': r.replace('/', ' › '), 'bytes': filas[r]['bytes'],
+                     'archivos': filas[r]['archivos'], 'hecho': 0, 'hechos': 0, 'estado': 'espera'}
+                    for r in rels]
+        with self._lock:
+            sub['progreso'] = {'carpetas': carpetas, 'fase': 'subiendo', 'velocidad': 0, 'actual': '',
+                               'errores': 0, 'ultimo_error': '', 'pausado': False,
+                               'bytes': 0, 'total_bytes': sum(c['bytes'] for c in carpetas),
+                               'archivos': 0, 'total_archivos': sum(c['archivos'] for c in carpetas)}
+            self._estado['fase'] = 'subiendo'
+            self._estado['error'] = None
+        self._stop.clear()
+        self._run += 1
+        self._worker = threading.Thread(target=self._subir, args=(self._run,), daemon=True)
+        self._worker.start()
+        return self.estado()
+
+    def pausar(self):
+        self._stop.set()
+        self._parar_rclone()
+        return self.estado()
+
+    def seguir(self):
+        """Resume a paused upload: finished folders stay done, the rest picks up where it was."""
+        if self._worker and self._worker.is_alive():
+            return self.estado()
+        with self._lock:
+            prog = (self._estado.get('subida') or {}).get('progreso')
+            if not prog:
+                return json.loads(json.dumps(self._estado, default=str))
+            prog.update(pausado=False, errores=0, ultimo_error='')
+            self._estado['error'] = None
+        self._stop.clear()
+        self._run += 1
+        self._worker = threading.Thread(target=self._subir, args=(self._run,), daemon=True)
+        self._worker.start()
+        return self.estado()
+
+    def _parar_rclone(self):
+        proc = self._proc
+        if proc and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+    def _prog(self, **kw):
+        with self._lock:
+            self._estado['subida']['progreso'].update(kw)
+
+    def _carpeta_prog(self, i, **kw):
+        with self._lock:
+            prog = self._estado['subida']['progreso']
+            prog['carpetas'][i].update(kw)
+            prog['bytes'] = sum(c['hecho'] for c in prog['carpetas'])
+            prog['archivos'] = sum(c['hechos'] for c in prog['carpetas'])
+
+    def _subir(self, run):
+        sub = self._estado['subida']
+        disco, rem = sub['disco'], sub['remoto']
+        carpetas = sub['progreso']['carpetas']
+        self._caffeinate = subprocess.Popen(['caffeinate', '-i', '-w', str(os.getpid())])
+        inicio, verificados, problemas = time.time(), 0, []
+        try:
+            for i, c in enumerate(carpetas):
+                if c['estado'] == 'listo':
+                    continue
+                origen = os.path.join(disco, c['rel'])
+                if not os.path.isdir(origen):
+                    raise RuntimeError(f"Se desconectó {sub['nombre']}. Conéctalo y toca «Seguir».")
+                # 1. upload what is missing
+                self._carpeta_prog(i, estado='comparando')
+                self._proc = nube.copiar(origen, rem, c['rel'])
+                comparado = False
+                for ev in nube.lineas(self._proc):
+                    if self._run != run:
+                        break
+                    if 'now starting transfers' in ev.get('msg', ''):
+                        comparado = True
+                        self._carpeta_prog(i, estado='subiendo')
+                    if ev.get('level') == 'error':
+                        with self._lock:
+                            prog = self._estado['subida']['progreso']
+                            prog['errores'] += 1
+                            prog['ultimo_error'] = f"{ev.get('object', '')}: {ev.get('msg', '')}".strip(': ')
+                    st = ev.get('stats')
+                    if st and not comparado and (st.get('transferring') or st.get('transfers')):
+                        comparado = True
+                        self._carpeta_prog(i, estado='subiendo')
+                    if st and comparado:
+                        falta = max(0, st.get('totalBytes', 0) - st.get('bytes', 0))
+                        faltan = max(0, st.get('totalTransfers', 0) - st.get('transfers', 0))
+                        ahora = (st.get('transferring') or [{}])[0].get('name', '')
+                        self._carpeta_prog(i, hecho=max(0, c['bytes'] - falta), hechos=max(0, c['archivos'] - faltan))
+                        self._prog(velocidad=st.get('speed') or 0,
+                                   actual=f"{c['rel']}/{ahora}" if ahora else '')
+                codigo = self._proc.wait()
+                if self._stop.is_set() or self._run != run:
+                    self._carpeta_prog(i, estado='pausado')
+                    self._prog(pausado=True, velocidad=0, actual='')
+                    return
+                if codigo != 0:
+                    if not os.path.isdir(origen):
+                        raise RuntimeError(f"Se desconectó {sub['nombre']}. Conéctalo y toca «Seguir».")
+                    ultimo = self._estado['subida']['progreso']['ultimo_error']
+                    raise RuntimeError("La subida se cortó" + (f" ({ultimo})" if ultimo else "")
+                                       + ". Revisa internet y toca «Seguir»: sigue donde se quedó.")
+                self._carpeta_prog(i, hecho=c['bytes'], hechos=c['archivos'], estado='verificando')
+                # 2. compare every file with its hash in OneDrive
+                self._prog(actual='')
+                combinado = os.path.join(tempfile.gettempdir(), f"ibackup-check-{os.getpid()}.txt")
+                self._proc = nube.verificar(origen, rem, c['rel'], combinado)
+                for ev in nube.lineas(self._proc):
+                    st = ev.get('stats')
+                    if st and st.get('totalChecks'):
+                        self._prog(actual=f"Verificando {st.get('checks', 0):,} de {st.get('totalChecks', 0):,}")
+                self._proc.wait()
+                if self._stop.is_set() or self._run != run:
+                    self._carpeta_prog(i, estado='pausado')
+                    self._prog(pausado=True, actual='')
+                    return
+                malos = 0
+                try:
+                    with open(combinado, encoding='utf-8', errors='replace') as fh:
+                        for linea in fh:
+                            marca, _, nombre = linea.rstrip('\n').partition(' ')
+                            if marca == '=':
+                                verificados += 1
+                            elif marca in '-*!':
+                                malos += 1
+                                if len(problemas) < 50:
+                                    problemas.append(f"{c['rel']}/{nombre}")
+                    os.unlink(combinado)
+                except OSError:
+                    pass
+                self._carpeta_prog(i, estado='listo' if not malos else 'con_problemas', malos=malos)
+        except RuntimeError as e:
+            self._prog(pausado=True, velocidad=0, actual='')
+            self._set(error=str(e))
+            return
+        finally:
+            self._proc = None
+            if self._caffeinate:
+                self._caffeinate.terminate()
+                self._caffeinate = None
+
+        prog = self._estado['subida']['progreso']
+        segundos = max(1, time.time() - inicio)
+        cfg = _leer_config()
+        if not problemas:
+            cfg.pop('subida_pendiente', None)
+        subidas = cfg.setdefault('subidas', {})
+        subidas[sub['nombre']] = {'fecha': time.strftime('%Y-%m-%dT%H:%M:%S'),
+                                  'bytes': prog['total_bytes'], 'archivos': prog['total_archivos'],
+                                  'carpetas': [c['rel'] for c in carpetas]}
+        if prog['total_bytes'] > 2 * 1024**3:
+            cfg['velocidad_subida'] = prog['total_bytes'] / segundos
+        _guardar_config(cfg)
+        with self._lock:
+            self._estado['subida']['resultado'] = {
+                'verificados': verificados, 'problemas': problemas,
+                'bytes': prog['total_bytes'], 'archivos': prog['total_archivos'],
+                'carpetas': [{'nombre': c['nombre'], 'bytes': c['bytes'], 'archivos': c['archivos'],
+                              'malos': c.get('malos', 0)} for c in carpetas]}
+            self._estado['fase'] = 'subida_lista'
+            self._estado['subidas'] = cfg.get('subidas', {})
+            self._estado['pendiente'] = cfg.get('subida_pendiente')
+
+    def abrir_onedrive(self):
+        """The uploaded folders on onedrive.live.com."""
+        subprocess.Popen(['open', 'https://onedrive.live.com/?id=root'])
+
     # ---------- end screen ----------
 
     def abrir_reporte(self):
@@ -606,19 +934,22 @@ class Api:
 
     def volver(self):
         self._run += 1
+        self._parar_rclone()
         if self._worker and self._worker.is_alive():
             self._stop.set()
             self._worker.join(timeout=5)
         self._cerrar_manifest()
         base = self._inicial()
         base.update(iphone=self._estado['iphone'], destinos=self._estado['destinos'],
-                    carpeta=self._estado['carpeta'], separar_capturas=self._estado['separar_capturas'])
+                    carpeta=self._estado['carpeta'], separar_capturas=self._estado['separar_capturas'],
+                    bloqueados=self._estado['bloqueados'], nube=self._estado['nube'])
         with self._lock:
             self._estado = base
         return self.buscar()
 
     def _al_cerrar(self):
         self._stop.set()
+        self._parar_rclone()
         if self._worker and self._worker.is_alive():
             self._worker.join(timeout=20)
         self._cerrar_manifest()

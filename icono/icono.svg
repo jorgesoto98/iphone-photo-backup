@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d7fe6"/>
+      <stop offset="1" stop-color="#1f5fc8"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#fondo)"/>
+  <!-- card behind -->
+  <g transform="rotate(-9 470 470)">
+    <rect x="250" y="270" width="420" height="340" rx="40" fill="#ffffff" opacity="0.45"/>
+  </g>
+  <!-- photo card -->
+  <g transform="rotate(4 520 500)">
+    <rect x="300" y="300" width="440" height="360" rx="42" fill="#ffffff"/>
+    <rect x="336" y="336" width="368" height="288" rx="22" fill="#dce8fb"/>
+    <circle cx="630" cy="408" r="34" fill="#f2b33d"/>
+    <path d="M336 580 L460 450 L560 552 L612 500 L704 592 L704 602 Q704 624 682 624 L358 624 Q336 624 336 602 Z" fill="#2a6fdb"/>
+  </g>
+  <!-- backup badge -->
+  <circle cx="712" cy="712" r="126" fill="#ffffff"/>
+  <circle cx="712" cy="712" r="100" fill="#1f9d57"/>
+  <path d="M712 762 L712 668 M670 706 L712 664 L754 706" fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

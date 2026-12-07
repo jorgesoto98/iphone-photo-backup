@@ -14,6 +14,7 @@ cat > "$APP/Contents/MacOS/respaldo" <<SH
 exec "$VENTANA" >> "\$HOME/Library/Logs/ibackup/ventana.log" 2>&1
 SH
 chmod +x "$APP/Contents/MacOS/respaldo"
+cp "$(dirname "$0")/icono/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 mkdir -p "$HOME/Library/Logs/ibackup"
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
@@ -24,9 +25,11 @@ cat > "$APP/Contents/Info.plist" <<PL
   <key>CFBundleIdentifier</key><string>com.isdelnorte.respaldo-iphone</string>
   <key>CFBundleExecutable</key><string>respaldo</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleShortVersionString</key><string>$("$PY" -c 'import iphone_photo_backup as p; print(p.__version__)')</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PL
+touch "$APP"   # Finder vuelve a leer el ícono
 echo "Listo: $APP"

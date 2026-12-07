@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "iphone-photo-backup"
-version = "2.1.0"
+version = "2.2.0"
 description = "Fast iPhone photo backup and organizer for external SSD on macOS"
 readme = "README.md"
 license = {text = "MIT"}
