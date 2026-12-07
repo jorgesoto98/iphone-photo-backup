@@ -195,7 +195,11 @@ table.datos th { color: var(--ink-2); font-weight: 600; }
 .d-icono { width: 36px; height: 36px; border-radius: 9px; background: var(--track); display: grid; place-items: center; color: var(--ink-2); }
 .destino.sel .d-icono { color: var(--accent); }
 .d-info { display: flex; flex-direction: column; min-width: 0; }
-.d-nombre { font-weight: 600; }
+.d-nombre { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.insignia { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; color: var(--ink-2);
+            border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px 1px 6px; }
+.insignia.ok { color: var(--ok); }
+.insignia svg.i { width: 12px; height: 12px; }
 .d-sub { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .d-libre { text-align: right; font-size: 12px; color: var(--ink-2); }
 .d-libre b { font-size: 15px; color: var(--ink); font-weight: 600; }
@@ -312,10 +316,13 @@ function destinoFila(x, sel) {
   const sub = x.tipo === 'cloud'
     ? `de ${tam(x.total)} en la nube · pasa por la Mac (${tam(x.mac_libre)} libres)`
     : `de ${tam(x.total)} en el disco`;
+  const insignia = x.tipo !== 'cloud' ? ''
+    : x.cuenta ? `<span class="insignia ok" title="Espacio leído de tu cuenta de Microsoft con rclone">${ic('check')}Cuenta conectada</span>`
+    : `<span class="insignia" title="Calculado: plan de 1 TB menos lo que hay en la carpeta">aproximado</span>`;
   return `<div class="destino ${sel ? 'sel' : ''}" data-ruta="${esc(x.ruta)}">
     <span class="radio"></span>
     <span class="d-icono">${ic(x.tipo === 'cloud' ? 'cloud' : 'disk')}</span>
-    <span class="d-info"><span class="d-nombre">${esc(x.nombre)}</span>
+    <span class="d-info"><span class="d-nombre">${esc(x.nombre)}${insignia}</span>
       <span class="d-sub num">${sub}</span></span>
     <span class="d-libre num"><b>${tam(x.libre)}</b> libres
       <span class="barra" title="${usado.toFixed(0)}% ocupado"><i style="width:${Math.max(usado, 0.8).toFixed(1)}%"></i></span></span>

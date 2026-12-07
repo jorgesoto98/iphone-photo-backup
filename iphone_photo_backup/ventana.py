@@ -177,9 +177,13 @@ class Api:
             destino = {'ruta': path, 'tipo': kind, 'nombre': nombre, 'total': total, 'libre': libre,
                        'mac_libre': libre}
             if kind == 'cloud':
-                usado = self._usado_nube(path)
-                plan = int(_leer_config().get('plan_nube_gb', PLAN_NUBE / 1024**3) * 1024**3)
-                destino.update(total=plan, libre=max(plan - usado, 0), usado=usado)
+                cuenta = self._cuenta_nube(path)
+                if cuenta:
+                    destino.update(total=cuenta['total'], libre=cuenta['free'], usado=cuenta['used'], cuenta=True)
+                else:
+                    usado = self._usado_nube(path)
+                    plan = int(_leer_config().get('plan_nube_gb', PLAN_NUBE / 1024**3) * 1024**3)
+                    destino.update(total=plan, libre=max(plan - usado, 0), usado=usado, cuenta=False)
             destinos.append(destino)
 
         iphone, aviso = None, None
@@ -209,6 +213,37 @@ class Api:
         self._set(iphone=iphone, aviso_iphone=aviso, destinos=destinos, carpeta=carpeta,
                   ultimo=self._ultimo_respaldo(carpeta))
         return self.estado()
+
+    def _cuenta_nube(self, raiz):
+        """Real quota of the account when rclone is connected to it (rclone about).
+
+        Only OneDrive personal for now: the folder OneDrive-Personal maps to an rclone remote
+        of type onedrive / drive_type personal. Cached for five minutes; None if unavailable.
+        """
+        if 'OneDrive' not in os.path.basename(raiz):
+            return None
+        cache = getattr(self, '_cache_cuenta', None)
+        if cache and time.time() - cache[0] < 300:
+            return cache[1]
+        dato = None
+        rclone = shutil.which('rclone') or next(
+            (p for p in ('/opt/homebrew/bin/rclone', '/usr/local/bin/rclone') if os.path.exists(p)), None)
+        if rclone:
+            try:
+                remotos = json.loads(subprocess.run([rclone, 'config', 'dump'], capture_output=True,
+                                                    text=True, timeout=10).stdout or '{}')
+                nombre = next((k for k, v in remotos.items()
+                               if v.get('type') == 'onedrive' and v.get('drive_type') == 'personal'), None)
+                if nombre:
+                    out = subprocess.run([rclone, 'about', f'{nombre}:', '--json'], capture_output=True,
+                                         text=True, timeout=20)
+                    info = json.loads(out.stdout)
+                    if info.get('total'):
+                        dato = {'total': int(info['total']), 'free': int(info['free']), 'used': int(info['used'])}
+            except (OSError, ValueError, subprocess.SubprocessError):
+                dato = None
+        self._cache_cuenta = (time.time(), dato)
+        return dato
 
     def _usado_nube(self, raiz):
         """Bytes in the cloud folder. Online-only files report their real size, so this is
