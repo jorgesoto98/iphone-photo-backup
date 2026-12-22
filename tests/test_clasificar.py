@@ -100,6 +100,57 @@ def test_deshacer_deja_todo_igual_en_cadena(disco):
         c.deshacer()
 
 
+def test_rehacer_devuelve_lo_deshecho(disco):
+    for i in range(6):
+        crear(disco, f"{ENTRADA}/2024/04-Abr/IMG_{i}.HEIC", f"2024-04-12 20:{i:02}:00")
+    c = Clasificador(str(disco))
+    todas = ids(c.abrir(ENTRADA))
+    c.mover(todas[:3], "Amigos")
+    c.borrar(todas[3:])
+    final = foto_de(disco)
+    c.deshacer(), c.deshacer()
+    c = Clasificador(str(disco))
+    v = c.fuentes()
+    assert v['deshacer'] is None and (v['rehacer']['texto'], v['rehacer']['piezas'], v['rehacer']['de']) == ("Amigos › 2024", 3, "Fotos iPhone")
+    assert not c.rehacer()['error'] and not c.rehacer()['error']
+    assert foto_de(disco) == final and c.fuentes()['rehacer'] is None
+    with pytest.raises(ErrorClasificar):
+        c.rehacer()
+    c.deshacer()
+    assert c.fuentes()['deshacer']['texto'] == "Amigos › 2024"
+
+
+def test_una_accion_nueva_cierra_lo_que_se_podia_rehacer(disco):
+    crear(disco, f"{ENTRADA}/2024/04-Abr/IMG_1.HEIC")
+    crear(disco, f"{ENTRADA}/2024/04-Abr/IMG_2.HEIC", "2024-04-12 21:00:00")
+    c = Clasificador(str(disco))
+    a, b = ids(c.abrir(ENTRADA))
+    c.mover([a], "Amigos")
+    c.deshacer()
+    c.abrir(ENTRADA)
+    assert c.mover([b], "Día a día")['rehacer'] is None
+
+
+def test_el_resumen_dice_de_donde_salio(disco):
+    crear(disco, "Fotos/Familia/Fotos USB/a.jpg")
+    crear(disco, "Chats/WhatsApp Chat - Ana/00000001-PHOTO-2023-05-06-12-33-11.jpg")
+    c = Clasificador(str(disco))
+    c.mover(ids(c.abrir("Fotos/Familia/Fotos USB")), "Familia")
+    assert c.fuentes()['deshacer']['de'] == "Fotos USB"
+    c.borrar(ids(c.abrir("Chats/WhatsApp Chat - Ana")))
+    assert c.fuentes()['deshacer']['de'] == "Ana"
+    c.regresar(ids(c.abrir("Fotos/Por borrar")))
+    assert c.fuentes()['deshacer']['de'] == "Por borrar"
+
+
+@pytest.mark.parametrize("nombre,evento", [("Agosto 2003", None), ("Agosto de 2003", None), ("08-Ago", None), ("2003", None),
+                                           ("Mar", "Mar"), ("Agosto en la playa", "Agosto en la playa"), ("Boda 2003", "Boda 2003")])
+def test_un_mes_no_se_propone_como_evento(disco, nombre, evento):
+    crear(disco, f"Fotos/Familia/Viejas/{nombre}/a.jpg")
+    c = Clasificador(str(disco))
+    assert c.abrir("Fotos/Familia/Viejas", 'carpeta')['grupos'][0]['evento'] == evento
+
+
 def test_por_borrar_regresa_a_su_carpeta_y_vaciar_pide_el_numero(disco):
     crear(disco, "Chats/Grupos/Amigos - WhatsApp Chat/00000001-PHOTO-2023-05-06-12-33-11.jpg")
     crear(disco, "Chats/Grupos/Amigos - WhatsApp Chat/00000002-PHOTO-2023-05-06-12-34-11.jpg")
@@ -264,7 +315,7 @@ def test_el_anio_de_la_carpeta_corrige_una_fecha_perdida(disco):
     crear(disco, "Fotos/Familia/Fotos Familia/Diciembre 2003/b.jpg", "2026-01-05 10:00:00")
     crear(disco, "Fotos/Familia/Fotos Familia/varios/c.jpg", "2005-03-05 10:00:00")
     v = Clasificador(str(disco)).abrir("Fotos/Familia/Fotos Familia")
-    assert {g['evento']: (g['anio'], g['desde'][:7]) for g in v['grupos']} == {
+    assert {g['titulo']: (g['anio'], g['desde'][:7]) for g in v['grupos']} == {
         "Chicago 2004": ("2004", "2004-01"), "Diciembre 2003": ("2003", "2003-12"), "varios": ("2005", "2005-03")}
 
 

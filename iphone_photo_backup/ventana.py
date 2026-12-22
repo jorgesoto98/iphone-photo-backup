@@ -1029,6 +1029,9 @@ class Api:
     def cla_deshacer(self):
         return self._clasificar(lambda c: c.deshacer())
 
+    def cla_rehacer(self):
+        return self._clasificar(lambda c: c.rehacer())
+
     def cla_meses(self):
         return self._clasificar(lambda c: c.juntar_meses())
 

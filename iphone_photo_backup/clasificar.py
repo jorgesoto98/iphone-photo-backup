@@ -292,7 +292,7 @@ class Clasificador:
             elif piezas:
                 salida.append(dato)
         return dict(fuentes=salida, papelera=papelera if papelera and papelera['archivos'] else None,
-                    meses=self.meses(), deshacer=self._texto_deshacer())
+                    meses=self.meses(), **self._para_volver())
 
     def temas(self):
         """Themes with their events per year. A theme «uses events» if it already has some."""
@@ -325,7 +325,7 @@ class Clasificador:
             self._piezas = {p['id']: p for p in piezas}
         return dict(fuente=dict(id=rel or '.', nombre=nombre, seccion=seccion, tema=tema), modo=modo,
                     modos=['momento', 'mes', 'anio'] + (['carpeta'] if seccion == 'Carpetas sueltas' else []),
-                    grupos=agrupar(piezas, modo, rel), temas=self.temas(), deshacer=self._texto_deshacer())
+                    grupos=agrupar(piezas, modo, rel), temas=self.temas(), **self._para_volver())
 
     # ---------- moving ----------
 
@@ -425,7 +425,7 @@ class Clasificador:
                 ids.append(p['id'])
                 self._piezas.pop(p['id'], None)
         return dict(movidas=ids, texto=texto, accion=accion, error=error, temas=self.temas(),
-                    deshacer=self._texto_deshacer())
+                    **self._para_volver())
 
     def _ejecutar(self, movs):
         """Rename one by one; an occupied name is never overwritten. Returns (done, error)."""
@@ -475,9 +475,12 @@ class Clasificador:
             f.flush()
             os.fsync(f.fileno())
 
-    def _ultima(self):
-        """Last action that can still be undone. What was emptied from the trash cannot."""
-        pila = []
+    def _historia(self):
+        """(done, undone): actions that can be undone and redone, the next one last.
+
+        What was emptied from the trash cannot come back, and a new action ends what could be redone.
+        """
+        hechas, deshechas = [], []
         try:
             with open(self._ruta_registro, encoding='utf-8') as f:
                 for linea in f:
@@ -486,32 +489,53 @@ class Clasificador:
                     except ValueError:
                         continue
                     if r.get('accion') == 'vaciar':
-                        pila = [x for x in pila if x['accion'] != 'borrar']
+                        hechas, deshechas = [x for x in hechas if x['accion'] != 'borrar'], []
                     elif r.get('deshace'):
-                        pila = [x for x in pila if x['id'] != r['deshace']]
+                        deshechas += [x for x in hechas if x['id'] == r['deshace']]
+                        hechas = [x for x in hechas if x['id'] != r['deshace']]
+                    elif r.get('rehace'):
+                        hechas += [x for x in deshechas if x['id'] == r['rehace']]
+                        deshechas = [x for x in deshechas if x['id'] != r['rehace']]
                     elif r.get('movs'):
-                        pila.append(r)
+                        hechas.append(r)
+                        deshechas = []
         except OSError:
             pass
-        return pila[-1] if pila else None
+        return hechas, deshechas
 
-    def _texto_deshacer(self):
-        u = self._ultima()
-        return dict(piezas=u['piezas'], texto=u['texto'], accion=u['accion']) if u else None
+    def _resumen(self, u):
+        """What the page says about an action before undoing or redoing it."""
+        origen = os.path.commonpath([os.path.dirname(de) for de, _ in u['movs']])
+        if nfc(origen + os.sep).startswith(nfc(os.path.join(self._entrada, ''))) and self._entrada not in ('', FOTOS):
+            origen = self._entrada
+        papelera = nfc(os.path.join(FOTOS, POR_BORRAR))
+        de = POR_BORRAR if nfc(origen).startswith(papelera) else _nombre_chat(os.path.basename(origen) or ENTRADA)
+        return dict(piezas=u['piezas'], texto=u['texto'], accion=u['accion'], de=de, at=u['at'])
+
+    def _para_volver(self):
+        hechas, deshechas = self._historia()
+        return dict(deshacer=self._resumen(hechas[-1]) if hechas else None,
+                    rehacer=self._resumen(deshechas[-1]) if deshechas else None)
 
     def deshacer(self):
+        return self._volver('deshace')
+
+    def rehacer(self):
+        return self._volver('rehace')
+
+    def _volver(self, sentido):
         self._vivo()
         with self._lock:
-            u = self._ultima()
-            if not u:
-                raise ErrorClasificar("No hay nada que deshacer.")
-            movs = [(a, de) for de, a in u['movs']
-                    if os.path.lexists(self._abs(a)) and not os.path.lexists(self._abs(de))]
+            pila = self._historia()[sentido == 'rehace']
+            if not pila:
+                raise ErrorClasificar("No hay nada que deshacer." if sentido == 'deshace' else "No hay nada que rehacer.")
+            u = pila[-1]
+            movs = [(a, de) if sentido == 'deshace' else (de, a) for de, a in u['movs']]
+            movs = [(x, y) for x, y in movs if os.path.lexists(self._abs(x)) and not os.path.lexists(self._abs(y))]
             hechos, error = self._ejecutar(movs)
             if not error:
-                self._apuntar(dict(deshace=u['id']))
-            return dict(archivos=len(hechos), piezas=u['piezas'], texto=u['texto'], error=error,
-                        ids=[_id(a) for _, a in hechos])
+                self._apuntar({sentido: u['id']})
+            return dict(self._resumen(u), archivos=len(hechos), error=error, ids=[_id(y) for _, y in hechos])
 
     # ---------- trash ----------
 
@@ -620,6 +644,12 @@ def _mes(f):
     return f"{MESES[f.month - 1].capitalize()} de {f.year}"
 
 
+def _es_mes(nombre):
+    """«Agosto 2003», «08-Ago» or «2003»: a date, not the name of an event."""
+    palabras = [p for p in re.split(r'[\s\-_.]+', nfc(nombre).lower()) if p not in ('', 'de', 'del')]
+    return bool(palabras) and all(p.isdigit() or p in MESES or (len(palabras) > 1 and p in {m[:3] for m in MESES}) for p in palabras)
+
+
 def agrupar(piezas, modo, fuente=''):
     """Groups to decide on, oldest first. Each: titulo, anio, evento (suggested) and piezas."""
     piezas = sorted(piezas, key=lambda p: (p['fecha'], p['rel']))
@@ -641,7 +671,8 @@ def agrupar(piezas, modo, fuente=''):
         for p in piezas:
             resto = os.path.relpath(p['carpeta'], fuente).split(os.sep)
             nombre = nfc(resto[0]) if resto[0] != '.' else None
-            grupos.setdefault(('c', nombre), [nombre or "Fotos directas", nombre, []])[2].append(p)
+            evento = None if nombre and _es_mes(nombre) else nombre
+            grupos.setdefault(('c', nombre), [nombre or "Fotos directas", evento, []])[2].append(p)
     elif modo == 'anio':
         for p in piezas:
             grupos.setdefault(p['fecha'].year, [str(p['fecha'].year), None, []])[2].append(p)

@@ -28,12 +28,12 @@ Pasa cada grupo de fotos a su tema, por ejemplo Viajes › 2024 › Playa.
 ![Clasificar fotos](../iphone_photo_backup/guia/clasificar.jpg)
 
 1. Toca **Clasificar** y elige una carpeta.
-2. Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha.
+2. Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha y elige si queda junto con las de su año o en su propia carpeta.
 3. Para mover solo algunas, haz clic en ellas primero. Con mayúsculas eliges un tramo.
 4. Pasa el cursor sobre un video para verlo en grande y con audio.
 5. Lo que ya no quieras va a **Por borrar**. Se elimina cuando tocas **Vaciar**.
 
-> Teclas: `1`–`9` tema · `⌫` por borrar · `←` `→` grupo · espacio amplía · `⌘Z` deshace.
+> Teclas: `1`–`9` tema · `⌫` por borrar · `←` `→` grupo · espacio amplía · `⌘Z` deshace · `⇧⌘Z` rehace.
 
 ## Chats de WhatsApp
 
@@ -82,7 +82,8 @@ Con dos copias verificadas, recuperas espacio en el teléfono.
 **La app no ve mi disco.** Ábrelo en Finder. Si tiene contraseña o huella, desbloquéalo primero. Revisa el permiso en
 Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas › Respaldo iPhone.
 
-**Moví fotos por error.** Toca **Deshacer**, arriba a la derecha. Funciona hacia atrás, una acción a la vez, aunque hayas cerrado la app.
+**Moví fotos por error.** Toca **Deshacer**, arriba a la derecha. Debajo del botón dice cuál fue el último cambio. Si lo hiciste en otra
+carpeta u otro día, la app te pregunta antes. **Rehacer** lo vuelve a poner como estaba.
 
 **¿Dónde quedan mis fotos?** En tu disco, en la carpeta `Fotos`. Son archivos normales: los abres con Finder en cualquier Mac.
 

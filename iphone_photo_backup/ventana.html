@@ -308,7 +308,16 @@ main.clasificar .pantalla { max-width: none; height: 100%; }
 .cla-lado-cab h2 { flex: 1; margin: 0; color: var(--ink); font-size: 14px; }
 button.deshacer { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
 button.deshacer svg.i { width: 15px; height: 15px; }
-.cla-lista .cla-tit { align-items: center; }
+.rehacer svg.i { transform: scaleX(-1); }
+.historia { padding: 0 12px 10px 16px; font-size: 13px; }
+.historia .par { display: flex; gap: 6px; }
+.historia .par button { flex: 1; justify-content: center; }
+.historia p { margin: 6px 0 0; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.historia[role="alertdialog"] { margin: 0 8px 8px; padding: 10px 12px; background: var(--track); border-radius: 8px; }
+.historia[role="alertdialog"] .par { margin-top: 10px; }
+.cla-lista .cla-tit .historia { width: 250px; padding: 0; flex: none; }
+.cla-lista .cla-tit .historia[role="alertdialog"] { margin: 0; padding: 10px 12px; }
+.cla-lista > .historia { max-width: 266px; padding: 0; margin-top: 16px; }
 .cla-temas { flex: 1; overflow: auto; padding: 0 8px 12px; }
 .tema { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 8px; border-radius: 8px; text-align: left; }
 .tema .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -316,7 +325,10 @@ button.deshacer svg.i { width: 15px; height: 15px; }
 .tema svg.i { color: var(--ink-2); }
 .tema.abierto { background: var(--track); }
 kbd { font: 11px/1 ui-monospace, "SF Mono", monospace; color: var(--ink-2); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
-.eventos { padding: 2px 0 10px 36px; }
+.eventos { padding: 6px 0 12px 16px; }
+.eventos .pregunta { margin: 0 0 4px 8px; font-size: 13px; font-weight: 600; }
+.eventos .sub { margin: 6px 0 0 8px; font-size: 12px; color: var(--ink-2); }
+.eventos form { margin-left: 8px; }
 .eventos .tema { padding: 6px 8px; font-size: 13px; }
 .eventos form, .cla-nueva form { display: flex; gap: 6px; padding: 4px 0; }
 .eventos label, .cla-nueva label { font-size: 12px; color: var(--ink-2); display: block; padding: 6px 0 0; }
@@ -941,14 +953,14 @@ async function abrirClasificar() {
 async function cargarFuentes() {
   const c = C, r = await api().cla_fuentes();
   if (C !== c) return;
-  if (r.error) c.error = r.error; else { c.datos = r; c.deshacer = r.deshacer; c.error = null; }
+  if (r.error) c.error = r.error; else { c.datos = r; c.deshacer = r.deshacer; c.rehacer = r.rehacer; c.error = null; }
   c.vista = 'fuentes'; c.confirma = false;
   pintarFuentes();
 }
 function pintarFuentes() {
   cerrarPrevia();
   const d = C.datos;
-  let h = `<div class="cla-lista"><button class="liga" onclick="volver()">‹ Respaldos</button><div class="cla-tit"><div><h1>Clasificar</h1></div>${d ? botonDeshacer() : ''}</div>
+  let h = `<div class="cla-lista"><button class="liga" onclick="volver()">‹ Respaldos</button><div class="cla-tit"><div><h1>Clasificar</h1></div>${d ? historiaHTML() : ''}</div>
     <p class="lead">Elige una carpeta, revisa sus grupos y mándalos a un tema. Queda como Tema › Año › Evento.</p>`;
   if (C.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(C.error)}</div></div>`;
   if (!d) h += C.error ? '' : `<p class="muted"><span class="giro chico"></span> Leyendo las carpetas…</p>`;
@@ -986,15 +998,15 @@ function pintarFuentes() {
   if (no) { no.scrollIntoView({ block: 'center' }); no.focus(); }
 }
 
-async function abrirFuente(id, modo, indice) {
+async function abrirFuente(id, modo, indice, callado) {
   const c = C;
   c.cargando = true;
   const r = await api().cla_abrir(id, modo || null);
   if (C !== c) return;
   c.cargando = false;
-  if (r.error) { avisar(r.error, true); return cargarFuentes(); }
+  if (r.error) { if (!callado) avisar(r.error, true); return cargarFuentes(); }
   Object.assign(c, { vista: 'revisar', fuente: r.fuente, modo: r.modo, modos: r.modos, grupos: r.grupos, temas: ordenarTemas(r.temas, r.fuente.tema),
-    deshacer: r.deshacer, gi: Math.min(indice || 0, Math.max(0, r.grupos.length - 1)), sel: new Set(), ancla: null, abierto: null, nueva: false });
+    deshacer: r.deshacer, rehacer: r.rehacer, pregunta: false, gi: Math.min(indice || 0, Math.max(0, r.grupos.length - 1)), sel: new Set(), ancla: null, abierto: null, nueva: false });
   pintarRevisar();
 }
 function ordenarTemas(temas, sugerido) {
@@ -1010,7 +1022,7 @@ function pintarRevisar() {
   const volverA = `<button class="liga" id="cla-volver">‹ Clasificar</button>`;
   if (!g) {
     document.getElementById('pantalla').innerHTML = `<div class="cla-lista">${volverA}<div class="cierre"><div class="sello">${ic('check')}</div><div>
-      <h1>${esc(C.fuente.nombre)}</h1><p class="lead">Terminaste esta carpeta.</p></div></div>
+      <h1>${esc(C.fuente.nombre)}</h1><p class="lead">Terminaste esta carpeta.</p></div></div>${historiaHTML()}
       <div class="acciones"><button class="primario" id="cla-seguir">Elegir otra carpeta</button></div></div>${avisoHTML()}`;
     return;
   }
@@ -1036,24 +1048,34 @@ function pintarSeleccion() {
     : `<span class="muted">Se mueve todo el grupo; haz clic para elegir solo algunas. Doble clic amplía.</span>`;
   pintarLado();
 }
-function botonDeshacer() {
-  const d = C.deshacer, que = d ? (d.accion === 'regresar' ? `${fmt(d.piezas)} de regreso en su carpeta` : `${fmt(d.piezas)} a ${d.texto}`) : '';
-  return `<button class="deshacer" data-deshacer ${d ? `title="Deshacer: ${esc(que)} (⌘Z)"` : 'disabled'}>${ic('back')}Deshacer</button>`;
+/* undo and redo: always say what; ask first when it was done somewhere else */
+const queFue = d => d.accion === 'regresar' ? `${fmt(d.piezas)} de regreso en su carpeta` : `${fmt(d.piezas)} a ${d.texto}`;
+function historiaHTML() {
+  const d = C.deshacer, r = C.rehacer;
+  if (C.pregunta && d) return `<div class="historia" role="alertdialog" aria-labelledby="cla-preg"><b id="cla-preg">¿Deshacer este cambio?</b>
+    <p>${esc(queFue(d))}, ${fechaCorta(d.at)}. Regresan a «${esc(d.de)}».</p>
+    <div class="par"><button class="deshacer" id="cla-dejar">Dejar así</button><button class="deshacer" data-deshacer="si">${ic('back')}Deshacer</button></div></div>`;
+  return `<div class="historia"><div class="par"><button class="deshacer" data-deshacer ${d ? `title="Deshacer: ${esc(queFue(d))} (⌘Z)"` : 'disabled'}>${ic('back')}Deshacer</button>
+    <button class="deshacer rehacer" data-rehacer ${r ? `title="Rehacer: ${esc(queFue(r))} (⇧⌘Z)"` : 'disabled'}>${ic('back')}Rehacer</button></div>
+    ${d ? `<p>Último: ${esc(queFue(d))}</p>` : ''}</div>`;
 }
 function pintarLado() {
   const g = grupo(), n = objetivo().length, papelera = C.fuente.seccion === PAPELERA;
   const foco = document.activeElement && document.activeElement.id;
-  let h = `<div class="cla-lado-cab"><h2 class="num">Mover ${fmt(n)} a</h2>${botonDeshacer()}</div><div class="cla-temas">`;
+  let h = `<div class="cla-lado-cab"><h2 class="num">Mover ${fmt(n)} a</h2></div>${historiaHTML()}<div class="cla-temas">`;
   if (papelera) h += `<button class="tema" id="cla-regresar">${ic('back')}<span class="n">Regresar a su carpeta</span></button>`;
   C.temas.forEach((t, i) => {
     const abierto = C.abierto === t.nombre;
     h += `<button class="tema ${abierto ? 'abierto' : ''}" data-tema="${esc(t.nombre)}" ${pideEvento(t) ? `aria-expanded="${abierto}"` : ''}>${ic('folder')}<span class="n">${esc(t.nombre)}</span>
       ${t.nombre === C.fuente.tema ? '<span class="nota">sugerida</span>' : ''}${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
-    if (abierto) h += `<div class="eventos">
-      ${(t.eventos[g.anio] || []).map(e => `<button class="tema" data-evento="${esc(e)}"><span class="n" title="${esc(e)}">${esc(e)}</span></button>`).join('')}
-      <button class="tema" data-evento=""><span class="n">Directo en ${esc(g.anio)}</span></button>
-      <form id="cla-form-evento"><div style="flex:1;min-width:0"><label for="cla-evento">Evento nuevo en ${esc(g.anio)}</label>
-        <div style="display:flex;gap:6px"><input type="text" id="cla-evento" maxlength="80" value="${esc(g.evento || '')}"><button class="chico">Mover</button></div></div></form></div>`;
+    if (abierto) {
+      const suyos = t.eventos[g.anio] || [], anios = new Set(objetivo().map(p => p.f.slice(0, 4)));
+      h += `<div class="eventos" role="group" aria-label="¿En qué parte de ${esc(t.nombre)}?"><p class="pregunta">¿En qué parte de ${esc(t.nombre)}?</p>
+        <button class="tema" data-evento="">${ic('folder')}<span class="n">${anios.size > 1 ? 'Cada una en su año' : `Junto con las de ${esc([...anios][0])}`}</span></button>
+        ${suyos.length ? `<p class="sub">En una carpeta que ya tienes</p>` : ''}${suyos.map(e => `<button class="tema" data-evento="${esc(e)}">${ic('folder')}<span class="n" title="${esc(e)}">${esc(e)}</span></button>`).join('')}
+        <form id="cla-form-evento"><div style="flex:1;min-width:0"><label for="cla-evento">En su propia carpeta${anios.size > 1 ? ` de ${esc(g.anio)}` : ''}</label>
+          <div style="display:flex;gap:6px"><input type="text" id="cla-evento" maxlength="80" placeholder="Ej. Cumpleaños" value="${esc(g.evento || '')}"><button class="chico">Mover</button></div></div></form></div>`;
+    }
   });
   h += C.nueva ? `<div class="cla-nueva"><form id="cla-form-tema"><div style="flex:1;min-width:0"><label for="cla-tema">Nombre del tema</label>
       <div style="display:flex;gap:6px"><input type="text" id="cla-tema" maxlength="80"><button class="chico">Mover</button></div></div></form></div>`
@@ -1203,8 +1225,8 @@ async function actuar(hacer, verbo) {
       if (!g.piezas.length) { C.grupos.splice(C.gi, 1); C.gi = Math.min(C.gi, Math.max(0, C.grupos.length - 1)); }
       C.sel = new Set(); C.ancla = null; C.abierto = null; C.nueva = false;
       C.temas = ordenarTemas(r.temas, C.fuente.tema);
-      C.deshacer = r.deshacer;
-      if (!r.error) avisar(r.accion === 'regresar' ? `${fmt(r.movidas.length)} de regreso en su carpeta` : `${fmt(r.movidas.length)} a ${r.texto}`, false, true);
+      C.deshacer = r.deshacer; C.rehacer = r.rehacer; C.pregunta = false; C.mias = (C.mias || 0) + 1;
+      if (!r.error) avisar(r.accion === 'regresar' ? `${fmt(r.movidas.length)} de regreso en su carpeta` : `${fmt(r.movidas.length)} a ${r.texto}`, false, 'deshacer');
       if (g.piezas.length) {
         const y = document.getElementById('cla-grid').scrollTop;
         for (const id of fuera) { const f = document.querySelector(`.foto[data-id="${id}"]`); if (f) f.remove(); }
@@ -1228,17 +1250,32 @@ function tocarTema(nombre) {
   const campo = document.getElementById('cla-evento');
   if (campo) { campo.scrollIntoView({ block: 'nearest' }); campo.focus(); campo.select(); }
 }
-async function deshacer() {
-  if (ocupado) return;
+const pintarVista = () => C.vista !== 'revisar' ? pintarFuentes() : grupo() ? pintarLado() : pintarRevisar();
+function deshacer(seguro) {
+  if (ocupado || !C.deshacer) return;
+  if (!seguro && !C.mias) {                 // it was done in another folder, or another day
+    C.pregunta = true;
+    avisar('');
+    pintarVista();
+    return document.getElementById('cla-dejar').focus();
+  }
+  return volverHistoria(() => api().cla_deshacer(), r => `Deshecho: ${fmt(r.piezas)} de regreso en «${r.de}»`, 'rehacer', -1);
+}
+function rehacer() {
+  if (!ocupado && C.rehacer) return volverHistoria(() => api().cla_rehacer(), r => `Rehecho: ${queFue(r)}`, 'deshacer', 1);
+}
+async function volverHistoria(pedir, texto, boton, cuenta) {
   ocupado = true;
+  C.pregunta = false;
   try {
-    const r = await api().cla_deshacer();
-    avisar(r.error || (r.archivos ? `Deshecho: ${fmt(r.piezas)} de regreso en su carpeta` : 'Esos archivos ya se movieron de ahí'), !!r.error);
+    const r = await pedir();
+    C.mias = Math.max(0, (C.mias || 0) + cuenta);
+    avisar(r.error || (r.archivos ? texto(r) : 'Esos archivos ya se movieron de ahí'), !!r.error, !r.error && r.archivos ? boton : '');
     if (C.vista !== 'revisar') await cargarFuentes();
     else {
-      await abrirFuente(C.fuente.id, C.modo, C.gi);
-      const ids = new Set(r.ids || []), i = C.grupos ? C.grupos.findIndex(g => g.piezas.some(p => ids.has(p.id))) : -1;
-      if (C.vista === 'revisar' && i >= 0 && i !== C.gi) { C.gi = i; pintarRevisar(); }
+      await abrirFuente(C.fuente.id, C.modo, C.gi, true);
+      const ids = new Set(r.ids || []), i = C.vista === 'revisar' ? C.grupos.findIndex(g => g.piezas.some(p => ids.has(p.id))) : -1;
+      if (i >= 0 && i !== C.gi) { C.gi = i; pintarRevisar(); }
     }
   } finally { ocupado = false; }
 }
@@ -1246,10 +1283,10 @@ async function deshacer() {
 let relojAviso = null;
 function avisoHTML() {
   const a = C && C.aviso;
-  return `<div id="cla-aviso-caja" role="status">${a ? `<div class="cla-aviso ${a.mal ? 'mal' : ''}"><span>${esc(a.texto)}</span>${a.deshacer ? '<button id="cla-deshacer">Deshacer</button>' : ''}</div>` : ''}</div>`;
+  return `<div id="cla-aviso-caja" role="status">${a ? `<div class="cla-aviso ${a.mal ? 'mal' : ''}"><span>${esc(a.texto)}</span>${a.boton ? `<button data-${a.boton}>${a.boton === 'rehacer' ? 'Rehacer' : 'Deshacer'}</button>` : ''}</div>` : ''}</div>`;
 }
-function avisar(texto, mal, conDeshacer) {
-  C.aviso = { texto, mal, deshacer: conDeshacer };
+function avisar(texto, mal, boton) {
+  C.aviso = texto ? { texto, mal, boton } : null;
   const poner = () => { const caja = document.getElementById('cla-aviso-caja'); if (caja) caja.outerHTML = avisoHTML(); };
   poner();
   clearTimeout(relojAviso);
@@ -1305,17 +1342,19 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button');
   if (!b) return;
   if (b.dataset.previa) { if (previa && !(b.dataset.previa === 'elegir' && ev.detail > 1)) mandoPrevia(b.dataset.previa); return; }
-  if (b.id === 'cla-deshacer' || 'deshacer' in b.dataset) return deshacer();
+  if ('deshacer' in b.dataset) return deshacer(b.dataset.deshacer === 'si');
+  if ('rehacer' in b.dataset) return rehacer();
+  if (b.id === 'cla-dejar') { C.pregunta = false; return pintarVista(); }
   if (b.id === 'visor-cerrar') return cerrarVisor();
   if (b.id === 'visor-play') return api().cla_reproducir(visor);
   if (b.id === 'visor-elegir') { elegir(visor); b.textContent = C.sel.has(visor) ? 'Quitar de la selección' : 'Elegir'; return; }
-  if (b.dataset.fuente) { b.disabled = true; b.textContent = 'Abriendo…'; return abrirFuente(b.dataset.fuente); }
-  if (b.id === 'cla-meses') { b.disabled = true; const r = await api().cla_meses(); avisar(r.error || 'Listo: quedaron juntas por año', !!r.error, !r.error); return cargarFuentes(); }
+  if (b.dataset.fuente) { b.disabled = true; b.textContent = 'Abriendo…'; C.mias = 0; return abrirFuente(b.dataset.fuente); }
+  if (b.id === 'cla-meses') { b.disabled = true; const r = await api().cla_meses(); if (!r.error) C.mias = 1; avisar(r.error || 'Listo: quedaron juntas por año', !!r.error, r.error ? '' : 'deshacer'); return cargarFuentes(); }
   if (b.id === 'cla-vaciar') { C.confirma = true; C.aviso = null; return pintarFuentes(); }
   if (b.id === 'cla-no') { C.confirma = false; return pintarFuentes(); }
   if (b.id === 'cla-si') { b.disabled = true; b.textContent = 'Borrando…'; const r = await api().cla_vaciar(C.datos.papelera.archivos);
     avisar(r.error || `Se borraron ${cosas(r.archivos)} · ${tam(r.bytes)} libres`, !!r.error); return cargarFuentes(); }
-  if (b.id === 'cla-volver' || b.id === 'cla-seguir') { C.datos = null; C.vista = 'fuentes'; pintarFuentes(); return cargarFuentes(); }
+  if (b.id === 'cla-volver' || b.id === 'cla-seguir') { C.datos = null; C.vista = 'fuentes'; C.mias = 0; C.pregunta = false; pintarFuentes(); return cargarFuentes(); }
   if (C.vista !== 'revisar') return;
   if (b.classList.contains('foto')) { if (ev.detail < 2) elegir(b.dataset.id, ev.shiftKey); return; }
   if (b.id === 'cla-ant') return irGrupo(-1);
@@ -1352,7 +1391,7 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.key === 'ArrowRight') pasarVisor(1);
     return;
   }
-  if (cmd && ev.key === 'z') { ev.preventDefault(); return deshacer(); }
+  if (cmd && ev.key.toLowerCase() === 'z') { ev.preventDefault(); return ev.shiftKey ? rehacer() : deshacer(); }
   if (C.vista !== 'revisar' || !grupo()) return;
   if (previa && !cmd) {
     const que = { ' ': 'pausa', ArrowLeft: '-5', ArrowRight: '5', m: 'sonido' }[ev.key];
@@ -1361,7 +1400,7 @@ document.addEventListener('keydown', (ev) => {
   }
   if (cmd && ev.key === 'a') { ev.preventDefault(); grupo().piezas.forEach(p => C.sel.add(p.id)); return pintarSeleccion(); }
   if (cmd || ev.altKey) return;
-  if (ev.key === 'Escape') { C.sel.clear(); C.abierto = null; C.nueva = false; pintarSeleccion(); }
+  if (ev.key === 'Escape') { C.sel.clear(); C.abierto = null; C.nueva = false; C.pregunta = false; pintarSeleccion(); }
   else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); irGrupo(ev.key === 'ArrowLeft' ? -1 : 1); }
   else if (ev.key === 'Backspace' || ev.key === 'Delete') { ev.preventDefault(); if (!ev.repeat) mandarABorrar(); }
   else if (ev.key === ' ') {
@@ -1381,11 +1420,11 @@ const GUIA = [
     nota: 'La primera vez, macOS pide permiso para leer el disco: toca <b>Permitir</b>. La próxima copia solo lleva lo nuevo.' },
   { id: 'clasificar', icono: 'folder', titulo: 'Clasificar fotos', lead: 'Pasa cada grupo de fotos a su tema, por ejemplo Viajes › 2024 › Playa.', pasos: [
     'Toca <b>Clasificar</b> y elige una carpeta.',
-    'Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha.',
+    'Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha y elige si queda junto con las de su año o en su propia carpeta.',
     'Para mover solo algunas, haz clic en ellas primero. Con mayúsculas eliges un tramo.',
     'Pasa el cursor sobre un video para verlo en grande y con audio.',
     'Lo que ya no quieras va a <b>Por borrar</b>. Se elimina cuando tocas <b>Vaciar</b>.'],
-    nota: 'Teclas: <kbd>1</kbd>–<kbd>9</kbd> tema · <kbd class="g">⌫</kbd> por borrar · <kbd>←</kbd> <kbd>→</kbd> grupo · espacio amplía · <kbd>⌘Z</kbd> deshace.' },
+    nota: 'Teclas: <kbd>1</kbd>–<kbd>9</kbd> tema · <kbd class="g">⌫</kbd> por borrar · <kbd>←</kbd> <kbd>→</kbd> grupo · espacio amplía · <kbd>⌘Z</kbd> deshace · <kbd>⇧⌘Z</kbd> rehace.' },
   { id: 'chats', icono: 'chat', titulo: 'Chats de WhatsApp', lead: 'Las fotos de tus chats se clasifican igual que las demás.', pasos: [
     'En WhatsApp abre el chat, toca su nombre y elige <b>Exportar chat</b>, con todos los archivos.',
     'Mándalo a tu Mac con AirDrop o guárdalo en Archivos.',
