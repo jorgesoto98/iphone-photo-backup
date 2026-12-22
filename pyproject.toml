@@ -43,6 +43,7 @@ classifiers = [
 ]
 dependencies = [
     "pymobiledevice3>=7.0.5,<7.1",  # tested series; 8+ is async
+    "construct-typing>=0.7.0,<0.8",  # 0.8 breaks the AFC module of pymobiledevice3 7.0
 ]
 
 [project.urls]
