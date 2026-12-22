@@ -26,6 +26,7 @@ from .videos import ServidorVideos
 
 HTML = Path(__file__).with_name("ventana.html")
 CONFIG = Path.home() / "Library" / "Application Support" / "ibackup" / "ventana.json"
+ESPERA_CUENTA = 300        # seconds to finish the Microsoft sign-in in the browser
 THUMBS = Path.home() / "Library" / "Caches" / "ibackup" / "miniaturas"
 PLAN_NUBE = 1024**4          # OneDrive personal: 1 TB. Cambia en ventana.json → "plan_nube_gb"
 IMAGE_EXT = {'.jpg', '.jpeg', '.png', '.heic', '.heif', '.dng', '.webp', '.gif'}
@@ -131,6 +132,9 @@ class Api:
         self._last_thumb = 0
         self._speed = deque(maxlen=40)
         self._proc = None              # running rclone, if any
+        self._conexion = None          # rclone waiting for the Microsoft sign-in
+        self._conexion_cancelada = False
+        self._hilo_conexion = None
         self._caffeinate = None
         self._cla = None               # Clasificador of the open disk
         self._videos = None            # local server the page plays videos from
@@ -250,13 +254,14 @@ class Api:
         carpeta = self._estado['carpeta']
         if not carpeta or not any(carpeta.startswith(d['ruta']) for d in destinos):
             carpeta = self._carpeta_sugerida(destinos)
-        with self._lock:
-            conectando = self._estado['nube']['conectando']
         cfg = _leer_config()
+        rem = nube.remoto()
         self._set(iphone=iphone, aviso_iphone=aviso, destinos=destinos, carpeta=carpeta,
                   ultimo=self._ultimo_respaldo(carpeta), bloqueados=bloqueados,
-                  nube={'rclone': bool(nube.rclone_bin()), 'remoto': nube.remoto(), 'conectando': conectando},
                   subidas=cfg.get('subidas', {}), pendiente=cfg.get('subida_pendiente'))
+        with self._lock:        # «conectando» is read here: the sign-in may end while this looks around
+            self._estado['nube'] = {'rclone': bool(nube.rclone_bin()), 'remoto': rem,
+                                    'conectando': self._estado['nube']['conectando']}
         return self.estado()
 
     def _cuenta_nube(self, raiz):
@@ -274,10 +279,7 @@ class Api:
         rclone = nube.rclone_bin()
         if rclone:
             try:
-                remotos = json.loads(subprocess.run([rclone, 'config', 'dump'], capture_output=True,
-                                                    text=True, timeout=10).stdout or '{}')
-                nombre = next((k for k, v in remotos.items()
-                               if v.get('type') == 'onedrive' and v.get('drive_type') == 'personal'), None)
+                nombre = nube.remoto()
                 if nombre:
                     out = subprocess.run([rclone, 'about', f'{nombre}:', '--json'], capture_output=True,
                                          text=True, timeout=20)
@@ -644,20 +646,60 @@ class Api:
 
     def conectar_onedrive(self):
         """Microsoft sign-in in the browser; rclone keeps the permission on this Mac only."""
-        if not nube.rclone_bin() or self._estado['nube']['conectando']:
+        if not nube.rclone_bin():
             return self.estado()
+        with self._lock:
+            if self._estado['nube']['conectando']:
+                return self.estado()
+            self._estado['nube'] = dict(self._estado['nube'], conectando=True)
+            self._estado['error'] = None
+            self._conexion_cancelada = False
 
         def esperar():
-            proc = nube.conectar()
-            proc.wait()
-            with self._lock:
-                self._estado['nube'] = {'rclone': True, 'remoto': nube.remoto(fresco=True), 'conectando': False}
+            aviso = None
+            try:
+                proc, nombre = nube.conectar()
+                self._conexion = proc
+                if self._conexion_cancelada:
+                    self._parar_conexion()
+                try:
+                    proc.wait(timeout=ESPERA_CUENTA)
+                except subprocess.TimeoutExpired:
+                    self._parar_conexion()
+                tipo = nube.cuenta(nombre)
+                if tipo != 'personal':
+                    nube.olvidar(nombre)
+                    if tipo:
+                        aviso = "Esa cuenta es de trabajo o escuela. Conecta una cuenta personal de OneDrive."
+                    elif not self._conexion_cancelada:
+                        aviso = "OneDrive quedó sin conectar. Toca «Conectar OneDrive» para intentarlo otra vez."
+            except (OSError, subprocess.SubprocessError):
+                aviso = "No se pudo abrir el inicio de sesión de OneDrive. Inténtalo otra vez."
+            self._conexion = None
             self._cache_cuenta = None
+            rem = nube.remoto(fresco=True)
+            with self._lock:
+                self._estado['nube'] = {'rclone': True, 'remoto': rem, 'conectando': False}
+                if aviso:
+                    self._estado['error'] = aviso
 
-        with self._lock:
-            self._estado['nube'] = dict(self._estado['nube'], conectando=True)
-        threading.Thread(target=esperar, daemon=True).start()
+        self._hilo_conexion = threading.Thread(target=esperar, daemon=True)
+        self._hilo_conexion.start()
         return self.estado()
+
+    def cancelar_onedrive(self):
+        self._conexion_cancelada = True
+        self._parar_conexion()
+        return self.estado()
+
+    def _parar_conexion(self):
+        proc = self._conexion
+        if proc and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
     # ---------- disk → OneDrive ----------
 
@@ -665,9 +707,14 @@ class Api:
         """Folder picker for uploading `disco` to OneDrive. Sizes fill in as they are measured."""
         if self._worker and self._worker.is_alive():
             return self.estado()
-        rem = nube.remoto()
+        rem, vencio = nube.remoto(), False
+        while rem and nube.vencida(rem):
+            rem, vencio = nube.remoto(fresco=True), True
         if not rem or not os.path.isdir(disco):
-            self._set(error="Conecta el disco y tu cuenta de OneDrive.")
+            with self._lock:
+                self._estado['nube'] = dict(self._estado['nube'], remoto=rem)
+            self._set(error="El permiso de OneDrive venció. Toca «Conectar OneDrive» para renovarlo." if vencio and not rem
+                      else "Conecta el disco y tu cuenta de OneDrive.")
             return self.estado()
         pend = _leer_config().get('subida_pendiente') or {}
         seleccion = pend.get('seleccion', []) if pend.get('disco') == disco else []
@@ -1049,6 +1096,9 @@ class Api:
     def _al_cerrar(self):
         self._stop.set()
         self._parar_rclone()
+        if self._hilo_conexion and self._hilo_conexion.is_alive():
+            self.cancelar_onedrive()
+            self._hilo_conexion.join(timeout=15)
         if self._worker and self._worker.is_alive():
             self._worker.join(timeout=20)
         self._cerrar_manifest()

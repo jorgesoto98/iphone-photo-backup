@@ -55,7 +55,7 @@ Una segunda copia en la nube, directo desde el disco.
 
 ![Subir a OneDrive](../iphone_photo_backup/guia/onedrive.jpg)
 
-1. Toca **Conectar OneDrive** e inicia sesión en el navegador.
+1. Toca **Conectar OneDrive** e inicia sesión en el navegador con tu cuenta personal. Microsoft pide el permiso a nombre de **rclone**, el programa que hace la subida.
 2. Toca **Elegir carpetas** y marca lo que quieres subir, por ejemplo **Fotos**.
 3. Toca **Subir** y deja la Mac encendida con el disco conectado.
 4. Al terminar, cada archivo se compara con el de la nube.
@@ -85,3 +85,9 @@ Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas › Respa
 **Moví fotos por error.** Toca **Deshacer**, arriba a la derecha. Funciona hacia atrás, una acción a la vez, aunque hayas cerrado la app.
 
 **¿Dónde quedan mis fotos?** En tu disco, en la carpeta `Fotos`. Son archivos normales: los abres con Finder en cualquier Mac.
+
+**¿Qué permiso le doy a OneDrive?** Ver y guardar archivos en tu cuenta. El permiso se guarda en tu Mac, en la configuración de
+[rclone](https://rclone.org/onedrive/), y las fotos van directo de tu disco a Microsoft. Lo quitas cuando quieras en
+[tu cuenta de Microsoft](https://account.live.com/consent/Manage).
+
+**¿Cuánto cuesta?** La app es gratis. El espacio de OneDrive es el de tu propia cuenta.

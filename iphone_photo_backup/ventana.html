@@ -543,7 +543,7 @@ function inicioHTML() {
             : ult ? `Última subida: ${fechaCorta(ult.fecha)} · ${tam(ult.bytes)}` : 'Directo a la nube, sin ocupar la Mac';
     let boton, pista = '';
     if (!E.nube.rclone) { boton = ''; sub = 'Necesita rclone. En Terminal: brew install rclone'; }
-    else if (!E.nube.remoto) boton = E.nube.conectando ? `<button disabled>Esperando…</button>` : `<button class="primario" onclick="conectar()">Conectar OneDrive</button>`;
+    else if (!E.nube.remoto) boton = E.nube.conectando ? `<button onclick="cancelarConexion()">Cancelar</button>` : `<button class="primario" onclick="conectar()">Conectar OneDrive</button>`;
     else boton = `<button class="primario" data-subida="${esc(d.ruta)}">${pend ? 'Seguir subiendo' : 'Elegir carpetas'}</button>`;
     if (!E.nube.remoto && E.nube.conectando) pista = 'Inicia sesión en el navegador';
     h += copiaFila('disk', 'cloud', `Carpetas de ${esc(d.nombre)} a OneDrive`, sub, boton, pista);
@@ -913,6 +913,7 @@ const volver = () => { tablaAbierta = false; api().volver().then(pintar); };
 const elegirCarpeta = () => api().elegir_carpeta().then(pintar);
 const mostrarEnFinder = () => api().mostrar_en_finder();
 const conectar = () => api().conectar_onedrive().then(pintar);
+const cancelarConexion = () => api().cancelar_onedrive().then(pintar);
 const subir = () => api().subir().then(pintar);
 const pausar = () => api().pausar().then(pintar);
 const seguir = () => api().seguir().then(pintar);
@@ -1393,7 +1394,7 @@ const GUIA = [
     'Abre <b>Clasificar</b>: el chat aparece en la lista.'],
     nota: 'Al clasificar se mueven las fotos y los videos. El texto y los audios se quedan en la carpeta del chat.' },
   { id: 'onedrive', icono: 'cloud', titulo: 'Subir a OneDrive', lead: 'Una segunda copia en la nube, directo desde el disco.', pasos: [
-    'Toca <b>Conectar OneDrive</b> e inicia sesión en el navegador.',
+    'Toca <b>Conectar OneDrive</b> e inicia sesión en el navegador con tu cuenta personal. Microsoft pide el permiso a nombre de <b>rclone</b>, el programa que hace la subida.',
     'Toca <b>Elegir carpetas</b> y marca lo que quieres subir, por ejemplo <b>Fotos</b>.',
     'Toca <b>Subir</b> y deja la Mac encendida con el disco conectado.',
     'Al terminar, cada archivo se compara con el de la nube.'],

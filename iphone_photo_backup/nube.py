@@ -19,6 +19,7 @@ EXCLUIR = ['--exclude', '.*', '--exclude', '.*/**', '--exclude', f'{POR_BORRAR}/
 COMUNES = ['--use-json-log', '--stats', '1s', '--stats-log-level', 'NOTICE', '--log-level', 'NOTICE']
 
 _cache_remoto = (0.0, None)
+_vencidos = set()         # connections whose Microsoft permission ran out
 
 
 def rclone_bin():
@@ -29,30 +30,65 @@ def rclone_bin():
         (p for p in ('/opt/homebrew/bin/rclone', '/usr/local/bin/rclone') if os.path.exists(p)), None)
 
 
+def _remotos():
+    """The connections rclone has on this Mac: {name: settings}."""
+    rc = rclone_bin()
+    if not rc:
+        return {}
+    try:
+        out = subprocess.run([rc, 'config', 'dump'], capture_output=True, text=True, timeout=10).stdout
+        return json.loads(out or '{}')
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+
+
 def remoto(fresco=False):
     """Name of the rclone remote for a personal OneDrive account, or None. Cached 30 s."""
     global _cache_remoto
     if not fresco and time.time() - _cache_remoto[0] < 30:
         return _cache_remoto[1]
-    nombre = None
-    rc = rclone_bin()
-    if rc:
-        try:
-            out = subprocess.run([rc, 'config', 'dump'], capture_output=True, text=True, timeout=10).stdout
-            remotos = json.loads(out or '{}')
-            nombre = next((k for k, v in remotos.items()
-                           if v.get('type') == 'onedrive' and v.get('drive_type') == 'personal'), None)
-        except (OSError, ValueError, subprocess.SubprocessError):
-            nombre = None
+    nombre = next((k for k, v in _remotos().items()
+                   if v.get('type') == 'onedrive' and v.get('drive_type') == 'personal' and k not in _vencidos), None)
     _cache_remoto = (time.time(), nombre)
     return nombre
 
 
 def conectar():
-    """Start the Microsoft sign-in (rclone opens the browser). Returns the process."""
-    rc = rclone_bin()
-    return subprocess.Popen([rc, 'config', 'create', 'onedrive', 'onedrive', 'config_type=onedrive'],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    """Start the Microsoft sign-in (rclone opens the browser). Returns (process, connection name).
+
+    The name is always a free one: rclone would replace a connection that already has it.
+    """
+    usados = _remotos()
+    nombre = next(n for n in ['onedrive'] + [f'onedrive-{i}' for i in range(2, 1000)] if n not in usados)
+    proc = subprocess.Popen(
+        [rclone_bin(), 'config', 'create', nombre, 'onedrive', 'config_type=onedrive', 'disable_site_permission=true'],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return proc, nombre
+
+
+def cuenta(nombre):
+    """What a connection turned out to be: 'personal', 'business'…, or None if it didn't finish."""
+    datos = _remotos().get(nombre) or {}
+    return datos.get('drive_type') if datos.get('token') else None
+
+
+def vencida(nombre):
+    """True when Microsoft no longer accepts the permission: it lapses after 90 days without use."""
+    global _cache_remoto
+    try:
+        r = subprocess.run([rclone_bin(), 'about', f'{nombre}:', '--json'], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if r.returncode == 0 or 'invalid_grant' not in r.stderr:
+        return False
+    _vencidos.add(nombre)
+    _cache_remoto = (0.0, None)
+    return True
+
+
+def olvidar(nombre):
+    """Remove a connection that `conectar` started and that didn't work out."""
+    subprocess.run([rclone_bin(), 'config', 'delete', nombre], capture_output=True, timeout=10)
 
 
 def no_subible(ruta):
