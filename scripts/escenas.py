@@ -131,7 +131,7 @@ def guardar(tarea):
     if video:
         jpg = ruta + '.jpg'
         im.resize((1920, 1440)).save(jpg, quality=90)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', jpg, '-f', 'lavfi', '-i', 'sine=frequency=220:duration=24', '-t', '24',
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', jpg, '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono', '-t', '24',
                         '-vf', "crop=1600:900:'(iw-ow)*t/24':'(ih-oh)/2',fps=24", '-pix_fmt', 'yuv420p', '-c:v', 'h264_videotoolbox', '-b:v', '2M', ruta], check=True)
         os.remove(jpg)
     else:
