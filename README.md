@@ -1,9 +1,11 @@
+<img src="icono/icono-1024.png" width="88" height="88" alt="">
+
 # Respaldo iPhone
 
 Respalda las fotos y videos de tu iPhone a un disco o a OneDrive desde tu Mac, y acomódalas por tema.
 Gratis y de código abierto.
 
-**[Descargar para Mac](https://github.com/jorgesoto98/iphone-photo-backup/releases/latest)** · [Cómo se usa](docs/guia.md) · [English](#english)
+**[Descargar para Mac](https://github.com/jorgesoto98/iphone-photo-backup/releases/latest)** · [Tutoriales](#tutoriales) · [Dudas frecuentes](#dudas-frecuentes) · [English](#english)
 
 ![Pantalla de inicio](docs/inicio.jpg)
 
@@ -16,13 +18,9 @@ Gratis y de código abierto.
 - **Sube carpetas a OneDrive** directo desde el disco y compara cada archivo al terminar.
 - **Todo pasa en tu Mac.** Tus fotos solo salen de ella si tú las subes a tu OneDrive.
 
-| Clasificar | Ver un video |
-|---|---|
-| ![Clasificar](iphone_photo_backup/guia/clasificar.jpg) | ![Video en grande](docs/video.jpg) |
-
 ## Instalar
 
-1. Baja el instalador de tu Mac desde [Descargas](https://github.com/jorgesoto98/iphone-photo-backup/releases/latest). Para saber cuál es, abre el menú  › **Acerca de esta Mac**:
+1. Baja el instalador de tu Mac desde [Descargas](https://github.com/jorgesoto98/iphone-photo-backup/releases/latest). Para saber cuál es, abre el menú Apple › **Acerca de esta Mac**:
    - Si dice **Chip Apple** (M1, M2, M3…): `Respaldo-iPhone-…-Apple-Silicon.dmg`
    - Si dice **Procesador Intel**: `Respaldo-iPhone-…-Intel.dmg`
 2. Abre el archivo y arrastra **Respaldo iPhone** a **Aplicaciones**.
@@ -30,10 +28,108 @@ Gratis y de código abierto.
 
 Cuando macOS pida permiso para leer tu disco, toca **Permitir**. Requiere macOS 13 o posterior.
 
-## Cómo se usa
+## Tutoriales
 
-La [guía con imágenes](docs/guia.md) explica paso a paso cómo respaldar el iPhone, clasificar, traer tus chats de WhatsApp,
-subir a OneDrive y liberar espacio en el teléfono.
+Los mismos que trae la app en **Cómo se usa**.
+
+<!-- tutoriales -->
+| | Tutorial | Para qué |
+|---|---|---|
+| 1 | [Respaldar el iPhone](#1-respaldar-el-iphone) | Tus fotos y videos pasan al disco, en carpetas por año y mes. |
+| 2 | [Clasificar fotos](#2-clasificar-fotos) | Pasa cada grupo de fotos a su tema, por ejemplo Viajes › 2024 › Playa. |
+| 3 | [Chats de WhatsApp](#3-chats-de-whatsapp) | Las fotos de tus chats se clasifican igual que las demás. |
+| 4 | [Subir a OneDrive](#4-subir-a-onedrive) | Una segunda copia en la nube, directo desde el disco. |
+| 5 | [Liberar el iPhone](#5-liberar-el-iphone) | Con dos copias verificadas, recuperas espacio en el teléfono. |
+
+### 1. Respaldar el iPhone
+
+Tus fotos y videos pasan al disco, en carpetas por año y mes.
+
+![Respaldar el iPhone](iphone_photo_backup/guia/respaldar.jpg)
+
+1. Conecta el iPhone con su cable y desbloquéalo. Si pregunta, toca **Confiar** y escribe tu código.
+2. Conecta un disco externo a la Mac.
+3. En **Fotos del iPhone** toca **Copiar** y luego **Revisar qué falta**.
+4. Revisa el resumen y confirma. Cada archivo se compara con el original al terminar.
+
+> La primera vez, macOS pide permiso para leer el disco: toca **Permitir**. La próxima copia solo lleva lo nuevo.
+
+### 2. Clasificar fotos
+
+Pasa cada grupo de fotos a su tema, por ejemplo Viajes › 2024 › Playa.
+
+![Clasificar fotos](docs/clasificar.gif)
+
+1. Toca **Clasificar** y elige una carpeta.
+2. Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha y elige si queda junto con las de su año o en su propia carpeta.
+3. Para mover solo algunas, haz clic en ellas primero. Con mayúsculas eliges un tramo.
+4. Pasa el cursor sobre un video para verlo en grande y con audio.
+5. Lo que ya no quieras va a **Por borrar**. Se elimina cuando tocas **Vaciar**.
+
+**Ver un video antes de decidir:** pasa el cursor encima. Avanza con la barra o salta de 10 en 10 segundos.
+
+![Un video se abre en grande al pasar el cursor](docs/video.gif)
+
+> Teclas: `1`–`9` tema · `⌫` por borrar · `←` `→` grupo · espacio amplía · `⌘Z` deshace · `⇧⌘Z` rehace.
+
+### 3. Chats de WhatsApp
+
+Las fotos de tus chats se clasifican igual que las demás.
+
+![Chats de WhatsApp](iphone_photo_backup/guia/chats.jpg)
+
+1. En WhatsApp abre el chat, toca su nombre y elige **Exportar chat**, con todos los archivos.
+2. Mándalo a tu Mac con AirDrop o guárdalo en Archivos.
+3. En la Mac, haz doble clic en el archivo .zip para abrirlo.
+4. Crea una carpeta **Chats** en tu disco y arrastra ahí la del chat. Los grupos van en **Chats › Grupos**.
+5. Abre **Clasificar**: el chat aparece en la lista.
+
+> Al clasificar se mueven las fotos y los videos. El texto y los audios se quedan en la carpeta del chat.
+
+### 4. Subir a OneDrive
+
+Una segunda copia en la nube, directo desde el disco.
+
+![Subir a OneDrive](iphone_photo_backup/guia/onedrive.jpg)
+
+1. Toca **Conectar OneDrive** e inicia sesión en el navegador con tu cuenta personal. Microsoft pide el permiso a nombre de **rclone**, el programa que hace la subida.
+2. Toca **Elegir carpetas** y marca lo que quieres subir, por ejemplo **Fotos**.
+3. Toca **Subir** y deja la Mac encendida con el disco conectado.
+4. Al terminar, cada archivo se compara con el de la nube.
+
+> Conviene clasificar primero: si mueves carpetas después de subirlas, se suben otra vez en su lugar nuevo.
+
+### 5. Liberar el iPhone
+
+Con dos copias verificadas, recuperas espacio en el teléfono.
+
+![Liberar el iPhone](iphone_photo_backup/guia/liberar.jpg)
+
+1. Ten tus fotos en dos lugares: el disco y OneDrive, u otro disco.
+2. Haz una copia nueva y toca **Abrir reporte**: lista lo respaldado, de lo más pesado a lo más ligero.
+3. En el iPhone, abre Fotos y borra lo que ya está en el reporte.
+4. En Fotos, baja a **Utilidades** › **Eliminado**, toca **Más** y **Eliminar todo**. En ese momento se libera el espacio.
+
+> Si usas Fotos en iCloud, lo que borras en el iPhone también se borra en iCloud y en tus otros dispositivos.
+<!-- /tutoriales -->
+
+## Dudas frecuentes
+
+**La app no ve mi iPhone.** Desbloquéalo, revisa que hayas tocado **Confiar** y prueba con otro cable: algunos solo cargan.
+
+**La app no ve mi disco.** Ábrelo en Finder. Si tiene contraseña o huella, desbloquéalo primero. Revisa el permiso en
+Ajustes del Sistema › Privacidad y seguridad › Archivos y carpetas › Respaldo iPhone.
+
+**Moví fotos por error.** Toca **Deshacer**, arriba a la derecha. Debajo del botón dice cuál fue el último cambio. Si lo hiciste en otra
+carpeta u otro día, la app te pregunta antes. **Rehacer** lo vuelve a poner como estaba.
+
+**¿Dónde quedan mis fotos?** En tu disco, en la carpeta `Fotos`. Son archivos normales: los abres con Finder en cualquier Mac.
+
+**¿Qué permiso le doy a OneDrive?** Ver y guardar archivos en tu cuenta. El permiso se guarda en tu Mac, en la configuración de
+[rclone](https://rclone.org/onedrive/), y las fotos van directo de tu disco a Microsoft. Lo quitas cuando quieras en
+[tu cuenta de Microsoft](https://account.live.com/consent/Manage).
+
+**¿Cuánto cuesta?** La app es gratis. El espacio de OneDrive es el de tu propia cuenta.
 
 ## Desde la Terminal
 
@@ -150,7 +246,8 @@ uv run --extra ventana ibackup-ventana               # la ventana
 scripts/crear-dmg.sh                                 # los instaladores firmados
 ```
 
-Las imágenes de la guía salen de la app real con fotos inventadas: `scripts/escenas.py` y `scripts/capturas.py`.
+Las imágenes y animaciones salen de la app real con fotos inventadas: `scripts/escenas.py` y `scripts/capturas.py`.
+Los tutoriales de esta página se copian de la guía de la app con `scripts/tutoriales.py`.
 
 ## Licencia
 

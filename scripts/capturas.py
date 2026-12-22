@@ -1,6 +1,8 @@
 """Takes the pictures of the guide and the README from the real app, over the demo disk.
 
-    python scripts/escenas.py /tmp/demo/"Mi disco" && python scripts/capturas.py /tmp/demo/"Mi disco"
+    python scripts/escenas.py /tmp/demo/"Mi disco"
+    python scripts/capturas.py /tmp/demo/"Mi disco"                  # the pictures
+    python scripts/capturas.py /tmp/demo/"Mi disco" animaciones      # the animations (needs ffmpeg)
 """
 import base64
 import glob
@@ -75,7 +77,7 @@ def foto(destino, ancho=1400):
     print(destino.relative_to(RAIZ), round(destino.stat().st_size / 1024), 'KB')
 
 
-def correr():
+def imagenes():
     guia, docs = RAIZ / 'iphone_photo_backup' / 'guia', RAIZ / 'docs'
     time.sleep(2)
     api.poner('inicio')
@@ -107,12 +109,110 @@ def correr():
     foto(guia / 'chats.jpg')
     js("await abrirFuente('Fotos/Fotos iPhone',null,0);await w(2500);tocarTema('Viajes');document.activeElement.blur();await w(300)")
     foto(guia / 'clasificar.jpg')
-    js("C.abierto=null;pintarLado();const f=[...document.querySelectorAll('.foto')].find(x=>x.querySelector('.dato'));"
-       "f.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));await w(900);irA(9);await w(1200)")
-    foto(docs / 'video.jpg')
+
+
+CURSOR = '''<svg id="cursor" width="26" height="34" viewBox="0 0 13 17" style="position:fixed;z-index:99;pointer-events:none;left:620px;top:600px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))"><path d="M1 1v12.2l3-2.8 2 4.7 2.2-.9-2-4.6h4.1z" fill="#111" stroke="#fff"/></svg>'''
+
+
+class Animacion:
+    """Frames of the page with a drawn cursor, put together as a GIF."""
+
+    def __init__(self):
+        self.dir, self.cuadros, self.en = Path(tempfile.mkdtemp()), [], (620, 600)
+        js(f"document.getElementById('cursor')?.remove();document.body.insertAdjacentHTML('beforeend',{CURSOR!r})")
+
+    def cuadro(self, segundos):
+        from PyObjCTools import AppHelper
+        import AppKit
+        import WebKit
+        from webview.platforms.cocoa import BrowserView
+        listo, png = threading.Event(), self.dir / f"{len(self.cuadros):04}.png"
+
+        def guardar(imagen, error):
+            if imagen is not None:
+                rep = AppKit.NSBitmapImageRep.imageRepWithData_(imagen.TIFFRepresentation())
+                rep.representationUsingType_properties_(AppKit.NSBitmapImageFileTypePNG, {}).writeToFile_atomically_(str(png), True)
+            listo.set()
+
+        def pedir():
+            como = WebKit.WKSnapshotConfiguration.alloc().init()
+            como.setSnapshotWidth_(480)
+            list(BrowserView.instances.values())[0].webview.takeSnapshotWithConfiguration_completionHandler_(como, guardar)
+        AppHelper.callAfter(pedir)
+        listo.wait(10)
+        self.cuadros.append((png, segundos))
+
+    def ir(self, selector, pasos=7):
+        caja = w.evaluate_js(f"(()=>{{const r=document.querySelector({selector!r}).getBoundingClientRect();return [r.left+Math.min(r.width/2,90),r.top+r.height/2]}})()")
+        x0, y0 = self.en
+        for i in range(1, pasos + 1):
+            t = i / pasos
+            t = t * t * (3 - 2 * t)
+            self.en = (x0 + (caja[0] - x0) * t, y0 + (caja[1] - y0) * t)
+            w.evaluate_js(f"document.getElementById('cursor').style.left='{self.en[0]}px';document.getElementById('cursor').style.top='{self.en[1]}px'")
+            self.cuadro(.05)
+
+    def clic(self, selector, espera=700):
+        self.ir(selector)
+        w.evaluate_js("document.getElementById('cursor').style.scale='.82'")
+        self.cuadro(.16)
+        js(f"document.querySelector({selector!r}).click();document.getElementById('cursor').style.scale='1';await w({espera})")
+
+    def guardar(self, destino):
+        lista = self.dir / 'lista.txt'
+        lista.write_text(''.join(f"file '{p}'\nduration {s}\n" for p, s in self.cuadros) + f"file '{self.cuadros[-1][0]}'\n")
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lista), '-vf',
+                        'scale=960:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=160:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle',
+                        '-fps_mode', 'vfr', str(destino)], check=True)
+        print(destino.relative_to(RAIZ), round(destino.stat().st_size / 1024), 'KB,', len(self.cuadros), 'cuadros')
+
+
+def animaciones():
+    docs = RAIZ / 'docs'
+    time.sleep(2)
+    api.poner('inicio')
+    api.ir_clasificar(DISCO)
+    time.sleep(1.8)
+    js("await abrirFuente('Fotos/Fotos iPhone',null,0);await w(2300)")
+
+    a = Animacion()                                  # a video under the cursor, and seeking
+    a.cuadro(1)
+    js("[...document.querySelectorAll('.foto')].find(x=>x.querySelector('.dato')).id='uno'")
+    a.ir('#uno')
+    a.cuadro(.3)
+    js("document.getElementById('uno').dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));await w(1100);previa.video.pause();irA(1);await w(250);document.querySelector('[data-previa=pausa]').innerHTML=ic('pause')")
+    a.cuadro(.8)
+    for t in range(1, 7):
+        js(f"irA({1 + t * .9});await w(110);pintarMandos()")
+        a.cuadro(.12)
+    a.ir('.previa input')
+    for t in range(1, 11):
+        js(f"irA({6.4 + t * 1.4});await w(110);pintarMandos();const b=document.querySelector('.previa input').getBoundingClientRect();"
+           f"document.getElementById('cursor').style.left=(b.left+b.width*{(6.4 + t * 1.4) / 24})+'px'")
+        a.cuadro(.12)
+    a.cuadro(1.6)
+    a.guardar(docs / 'video.gif')
+    js("cerrarPrevia();document.getElementById('uno').removeAttribute('id');await w(300)")
+
+    a = Animacion()                                  # a whole group to its folder, and undo
+    a.cuadro(1.4)
+    a.clic('[data-tema="Viajes"]')
+    js("document.activeElement.blur()")
+    a.cuadro(2.6)
+    a.clic('.eventos [data-evento="Semana Santa"]', 1800)
+    a.cuadro(2.8)
+    a.clic('.par [data-deshacer]', 2200)
+    a.cuadro(2.4)
+    a.guardar(docs / 'clasificar.gif')
+
+
+def correr():
+    (animaciones if sys.argv[2:] == ['animaciones'] else imagenes)()
     sys.stdout.flush()
     os._exit(0)
 
 
 threading.Timer(55, lambda: (print("tiempo agotado", flush=True), os._exit(1))).start()
+from webview.platforms.cocoa import BrowserView  # noqa: E402
+BrowserView.app.setActivationPolicy_(1)          # works without showing in the Dock
 webview.start(correr)
