@@ -95,7 +95,7 @@ td.f{{color:#6e6e73;font-size:12px}}
 <ol>
 <li>Confirma que OneDrive terminó de subir: en Finder, la carpeta del respaldo debe tener la palomita de «subido».</li>
 <li>Borra desde la app Fotos del iPhone.</li>
-<li>Vacía el álbum «Eliminados» (Fotos → Álbumes → Eliminados): ahí el espacio sigue ocupado 30 días.</li>
+<li>Vacía el álbum «Eliminado» (Fotos → Utilidades → Eliminado): ahí el espacio sigue ocupado 30 días.</li>
 </ol>
 </div>
 

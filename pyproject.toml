@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "iphone-photo-backup"
-version = "2.2.0"
+version = "2.4.0"
 description = "Fast iPhone photo backup and organizer for external SSD on macOS"
 readme = "README.md"
 license = {text = "MIT"}
@@ -65,7 +65,7 @@ ibackup-ventana = "iphone_photo_backup.ventana:main"
 ventana = ["pywebview>=6.2"]
 
 [tool.setuptools.package-data]
-iphone_photo_backup = ["*.html"]
+iphone_photo_backup = ["*.html", "guia/*.jpg"]
 
 [tool.setuptools.packages.find]
 where = ["."]

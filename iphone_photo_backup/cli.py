@@ -215,6 +215,10 @@ MESSAGES = {
         "en": "Already backed up (same name and size): {}",
         "es": "Ya respaldados (mismo nombre y tamaño): {}"
     },
+    "discarded_skipped": {
+        "en": "Skipped (discarded while sorting):   {}",
+        "es": "Omitidos (descartados al clasificar): {}",
+    },
     "all_backed_up": {
         "en": "No new files to copy. Everything is backed up.",
         "es": "No hay archivos nuevos que copiar. Todo está respaldado."
@@ -385,6 +389,7 @@ CLOUD_ROOT = Path.home() / "Library" / "CloudStorage"
 CLOUD_SPACE_MARGIN = 15 * 1024**3     # keep 15 GB free on the Mac when the destination is a cloud folder
 DISK_SPACE_MARGIN = 200 * 1024**2     # 200 MB on an external disk
 STATE_DIR = '_respaldo'                # manifest and reports, inside the destination folder
+DISCARD_DIR = "Por borrar"          # what the person let go while sorting; not a backup
 MANIFEST_NAME = 'manifiesto.jsonl'
 
 # Same month folders as iorganize ("2024/03-Mar"), so every folder on the disk matches
@@ -596,7 +601,7 @@ def index_destination(root_path):
 
     index = {}
     for root, dirs, filenames in os.walk(root_path):
-        dirs[:] = [d for d in dirs if not d.startswith('.')]
+        dirs[:] = [d for d in dirs if not d.startswith('.') and d != DISCARD_DIR]
         for file in filenames:
             if file.endswith(PART_SUFFIX):
                 continue
@@ -830,6 +835,7 @@ def unique_target(target, taken):
 def plan_copies(items, index, manifest, destination, manifest_fh):
     """Decide what to copy and where.
 
+    - The manifest says the person discarded it while sorting → skip.
     - The manifest says it was copied and the file is still there with that size → skip.
     - Same name and same size anywhere in the destination → skip (and remember where).
     - The target path holds a smaller file → incomplete copy, replace it.
@@ -840,10 +846,15 @@ def plan_copies(items, index, manifest, destination, manifest_fh):
     to_copy = []
     existing = 0
     renamed = 0
+    discarded = 0
     taken = set()
 
     for item in items:
         rec = manifest.get(item_key(item))
+        if rec and rec.get('descartada'):
+            item['discarded'] = True
+            discarded += 1
+            continue
         if rec:
             path = os.path.join(destination, rec['path'])
             if has_size(path, item['size']):
@@ -881,6 +892,8 @@ def plan_copies(items, index, manifest, destination, manifest_fh):
         print(f"   {msg('renamed_note', renamed)}")
     print(f"   {msg('incomplete_to_replace', f'{YELLOW}{replace_count}{NC}')}")
     print(f"   {msg('already_exist', existing)}")
+    if discarded:
+        print(f"   {msg('discarded_skipped', discarded)}")
     print()
 
     return to_copy
@@ -1113,6 +1126,9 @@ def verify_items(items, destination):
 
     verified, pending_count, pending_bytes = [], 0, 0
     for group in groups.values():
+        group = [i for i in group if not i.get('discarded')]
+        if not group:
+            continue
         size = sum(i['size'] for i in group)
         ok = all(i.get('path') and has_size(i['path'], i['size']) for i in group)
         if not ok:

@@ -263,6 +263,118 @@ select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; b
 .mini { height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; }
 .mini i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .giro.chico { width: 12px; height: 12px; display: inline-block; }
+
+/* sort into folders */
+main.clasificar { padding: 0; overflow: hidden; }
+main.clasificar .pantalla { max-width: none; height: 100%; }
+.cla-lista { height: 100%; overflow: auto; padding: 26px 28px 28px; }
+.cla-lista > * { max-width: 860px; }
+.renglon { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.renglon:last-child { border-bottom: 0; }
+.renglon > svg.i { color: var(--ink-2); }
+.renglon .txt { flex: 1; min-width: 0; }
+.renglon .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.renglon .s { font-size: 12px; color: var(--ink-2); }
+.cla { display: grid; grid-template-columns: minmax(0, 1fr) 264px; height: 100%; }
+.cla-centro { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cla-cab { padding: 18px 24px 12px; border-bottom: 1px solid var(--line); }
+.cla-cab button.liga { margin-bottom: 8px; }
+.cla-tit { display: flex; align-items: flex-start; gap: 12px; }
+.cla-tit > div:first-child { flex: 1; min-width: 0; }
+.cla-tit .s { font-size: 13px; color: var(--ink-2); }
+.cla-paso { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.cla-paso button { padding: 4px 10px; }
+.cla-sel { display: flex; align-items: center; gap: 14px; margin-top: 10px; font-size: 13px; min-height: 22px; }
+.cla-sel button.liga { margin: 0; }
+.cla-grid { flex: 1; overflow: auto; padding: 16px 24px 72px; display: grid; gap: 8px; align-content: start;
+            grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); grid-auto-rows: max-content; min-height: 0; }
+.foto { position: relative; width: 100%; height: 0; padding-bottom: 100%; border-radius: 8px; overflow: hidden; background: var(--track); padding-top: 0; padding-left: 0; padding-right: 0; border: 0; }
+.foto:hover { background: var(--track); }
+.foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto .marca { position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+               background: rgba(0,0,0,.35); border: 1.5px solid #fff; color: transparent; }
+.foto .marca svg.i { width: 13px; height: 13px; stroke-width: 3; }
+.foto[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0; border: 4px solid var(--accent); border-radius: 8px; }
+.foto[aria-pressed="true"] img { opacity: .72; }
+.foto[aria-pressed="true"] .marca { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.foto:focus-visible, .tema:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.foto .dato { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 4px; align-items: center; font-size: 11px; color: #fff;
+              background: rgba(0,0,0,.6); padding: 2px 6px; border-radius: 4px; }
+.foto .dato svg.i { width: 12px; height: 12px; }
+.foto .sin-vista { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; padding: 28px 8px 8px;
+                   font-size: 11px; color: var(--ink-2); overflow-wrap: anywhere; text-align: center; }
+.cla-lado { background: var(--surface); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.cla-lado-cab { display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px 16px; }
+.cla-lado-cab h2 { flex: 1; margin: 0; color: var(--ink); font-size: 14px; }
+button.deshacer { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+button.deshacer svg.i { width: 15px; height: 15px; }
+.cla-lista .cla-tit { align-items: center; }
+.cla-temas { flex: 1; overflow: auto; padding: 0 8px 12px; }
+.tema { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 8px; border-radius: 8px; text-align: left; }
+.tema .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tema .nota { font-size: 12px; color: var(--ink-2); }
+.tema svg.i { color: var(--ink-2); }
+.tema.abierto { background: var(--track); }
+kbd { font: 11px/1 ui-monospace, "SF Mono", monospace; color: var(--ink-2); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; }
+.eventos { padding: 2px 0 10px 36px; }
+.eventos .tema { padding: 6px 8px; font-size: 13px; }
+.eventos form, .cla-nueva form { display: flex; gap: 6px; padding: 4px 0; }
+.eventos label, .cla-nueva label { font-size: 12px; color: var(--ink-2); display: block; padding: 6px 0 0; }
+kbd.g { font: 14px/1 -apple-system, system-ui, sans-serif; padding: 2px 5px; }
+input[type=text] { font: inherit; font-size: 13px; flex: 1; min-width: 0; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--ink-3);
+                   background: var(--bg); color: var(--ink); -webkit-user-select: text; user-select: text; }
+.cla-nueva { padding: 0 8px; }
+.cla-pie { border-top: 1px solid var(--line); padding: 10px 8px; }
+.tema.borrar, .tema.borrar svg.i { color: var(--err-ink); }
+.cla-aviso { position: fixed; left: 24px; bottom: 18px; z-index: 5; display: flex; align-items: center; gap: 16px; max-width: calc(100% - 330px);
+             background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 13px; }
+.cla-aviso button { border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; padding: 0; white-space: nowrap; }
+.cla-aviso.mal { background: var(--err-bg); color: var(--err-ink); }
+.previa { position: fixed; z-index: 10; display: flex; flex-direction: column; background: #111; color: #fff; border-radius: 10px; overflow: hidden;
+          box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+.previa .cuadro { position: relative; flex: 1; min-height: 0; border: 0; border-radius: 0; padding: 0; background: #000; }
+.previa .cuadro:hover { background: #000; }
+.previa video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.previa .marca { position: absolute; left: 12px; top: 12px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+                 background: rgba(0,0,0,.35); border: 2px solid #fff; color: transparent; }
+.previa .marca svg.i { width: 16px; height: 16px; stroke-width: 3; }
+.previa .cuadro[aria-pressed="true"] .marca { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.previa .mandos { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 10px; font-size: 12px; }
+.previa .mandos button { display: grid; place-items: center; background: none; border: 0; color: #fff; height: 34px; min-width: 34px; padding: 0 6px; font-size: 12px; }
+.previa .mandos button:hover { background: #333336; }
+.previa .mandos input { flex: 1; min-width: 40px; margin: 0 8px; height: 34px; background: none; -webkit-appearance: none; appearance: none; }
+.previa .mandos input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #fff var(--visto, 0%), #5a5a60 var(--visto, 0%)); }
+.previa .mandos input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #fff; }
+.visor { position: fixed; inset: 0; z-index: 20; background: #111; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.visor header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; font-size: 13px; }
+.visor header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visor button { background: #2c2c2f; color: #fff; border-color: #48484d; }
+.visor .lienzo { display: grid; place-items: center; min-height: 0; padding: 0 16px 16px; }
+.visor video { max-width: 100%; max-height: 100%; min-height: 0; }
+.visor img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+.confirmar { background: var(--err-bg); color: var(--err-ink); padding: 14px 16px; border-radius: 8px; margin: 12px 0; display: flex; gap: 12px; align-items: center; }
+.confirmar div { flex: 1; }
+button.peligro { background: var(--err-ink); color: var(--err-bg); border-color: transparent; font-weight: 600; }
+button.peligro:hover { background: var(--err-ink); filter: brightness(1.1); }
+
+/* guide: opens over any screen */
+.guia { position: fixed; inset: 0; z-index: 15; background: var(--bg); display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.guia nav { background: var(--surface); border-right: 1px solid var(--line); padding: 22px 10px; display: flex; flex-direction: column; gap: 2px; }
+.guia nav h2 { margin: 0 8px 10px; color: var(--ink); font-size: 14px; }
+.guia nav button { border: 0; background: none; text-align: left; padding: 8px; display: flex; gap: 10px; align-items: center; }
+.guia nav button svg.i { color: var(--ink-2); }
+.guia nav button[aria-current="true"] { background: var(--track); font-weight: 600; }
+.guia nav .relleno { flex: 1; }
+.guia article { overflow: auto; padding: 26px 32px 32px; }
+.guia article > * { max-width: 640px; }
+.guia img { width: 100%; border: 1px solid var(--line); border-radius: 8px; display: block; margin: 4px 0 18px; }
+.guia ol { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.guia ol li { counter-increment: paso; display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 7px 0; }
+.guia ol li::before { content: counter(paso); width: 22px; height: 22px; border-radius: 50%; background: var(--track); font-size: 12px; font-weight: 600;
+                      display: grid; place-items: center; }
+.guia .nota { margin-top: 14px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--ink-2); font-size: 13px; }
+.cab-inicio { display: flex; align-items: flex-start; gap: 16px; }
+.cab-inicio > div { flex: 1; }
 </style>
 </head>
 <body>
@@ -278,6 +390,14 @@ select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; b
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5Z"/></symbol>
   <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10Z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10Z"/><path d="m16 10 4 4M20 10l-4 4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.4-4.2A8 8 0 1 1 8.6 19Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 </svg>
 
@@ -380,8 +500,8 @@ function lugaresHTML() {
      : t('phone', 'iPhone', '', 'Conéctalo por cable');
   for (const d of E.destinos.filter(d => d.tipo === 'disk'))
     h += t('disk', d.nombre, 'ok', `${tam(d.libre)} libres de ${tam(d.total)}`);
-  for (const b of E.bloqueados || []) h += t('disk', b.nombre, 'alerta', 'Bloqueado: pon tu huella para abrirlo');
-  if (!E.destinos.some(d => d.tipo === 'disk') && !(E.bloqueados || []).length) h += t('disk', 'Disco', '', 'Conecta el T7 o un disco externo');
+  for (const b of E.bloqueados || []) h += t('disk', b.nombre, 'alerta', 'Bloqueado: ábrelo con su contraseña o tu huella');
+  if (!E.destinos.some(d => d.tipo === 'disk') && !(E.bloqueados || []).length) h += t('disk', 'Disco', '', 'Conecta un disco externo');
   const nubeD = E.destinos.find(d => d.tipo === 'cloud');
   h += E.nube.remoto ? t('cloud', 'OneDrive', 'ok', `Cuenta conectada${nubeD && nubeD.cuenta ? ' · ' + tam(nubeD.libre) + ' libres' : ''}`)
      : t('cloud', 'OneDrive', '', E.nube.conectando ? 'Inicia sesión en el navegador…' : 'Cuenta sin conectar');
@@ -403,7 +523,7 @@ function fotosEnNube() {
   return fechas.length ? fechas[fechas.length - 1] : null;
 }
 function inicioHTML() {
-  let h = `<h1>Respaldos</h1><p class="lead">Tus fotos en dos lugares: un disco y OneDrive.</p>`;
+  let h = `<div class="cab-inicio"><div><h1>Respaldos</h1><p class="lead">Tus fotos en dos lugares: un disco y OneDrive.</p></div><button class="chico" onclick="abrirGuia()">Cómo se usa</button></div>`;
   if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
   h += lugaresHTML();
   h += `<h2>Copias</h2><div class="panel">`;
@@ -412,7 +532,7 @@ function inicioHTML() {
     const nube = d.tipo === 'cloud';
     const sub = nube ? `Pasa por la Mac: necesita espacio en ella (${tam(d.mac_libre)} libres hoy)${d.ultimo && d.ultimo.archivos ? ' · ' + ultimoTxt(d.ultimo) : ''}`
                      : ultimoTxt(d.ultimo) + ', por año y mes';
-    h += copiaFila('phone', nube ? 'cloud' : 'disk', `Fotos del iPhone ${nube ? 'a OneDrive' : 'al ' + esc(d.nombre)}`, sub,
+    h += copiaFila('phone', nube ? 'cloud' : 'disk', `Fotos del iPhone ${nube ? 'a OneDrive' : 'a ' + esc(d.nombre)}`, sub,
       `<button class="${E.iphone ? 'primario' : ''}" ${E.iphone ? '' : 'disabled'} data-copia="${esc(d.ruta)}">Copiar</button>`, sinIphone);
   }
   const discos = E.destinos.filter(d => d.tipo === 'disk');
@@ -422,19 +542,24 @@ function inicioHTML() {
     let sub = pend ? `Subida sin terminar: ${fmt(pend.seleccion.length)} ${pend.seleccion.length === 1 ? 'carpeta' : 'carpetas'}; sigue donde se quedó`
             : ult ? `Última subida: ${fechaCorta(ult.fecha)} · ${tam(ult.bytes)}` : 'Directo a la nube, sin ocupar la Mac';
     let boton, pista = '';
-    if (!E.nube.rclone) { boton = ''; sub = 'Necesita rclone: en Terminal, brew install rclone'; }
+    if (!E.nube.rclone) { boton = ''; sub = 'Necesita rclone. En Terminal: brew install rclone'; }
     else if (!E.nube.remoto) boton = E.nube.conectando ? `<button disabled>Esperando…</button>` : `<button class="primario" onclick="conectar()">Conectar OneDrive</button>`;
     else boton = `<button class="primario" data-subida="${esc(d.ruta)}">${pend ? 'Seguir subiendo' : 'Elegir carpetas'}</button>`;
     if (!E.nube.remoto && E.nube.conectando) pista = 'Inicia sesión en el navegador';
-    h += copiaFila('disk', 'cloud', `Carpetas del ${esc(d.nombre)} a OneDrive`, sub, boton, pista);
+    h += copiaFila('disk', 'cloud', `Carpetas de ${esc(d.nombre)} a OneDrive`, sub, boton, pista);
   }
   if (!discos.length) h += copiaFila('disk', 'cloud', 'Carpetas de un disco a OneDrive', 'Directo a la nube, sin ocupar la Mac', '<button disabled>Elegir carpetas</button>',
     (E.bloqueados || []).length ? 'Desbloquea el disco' : 'Conecta el disco');
   h += `</div>`;
+  const porTema = discos.filter(d => d.clasificable);
+  if (porTema.length) h += `<h2>Carpetas</h2><div class="panel">${porTema.map(d => `<div class="copia">
+    <div class="par"><span class="tile">${ic('folder')}</span></div>
+    <div class="txt"><span class="t">Clasificar fotos de ${esc(d.nombre)}</span><span class="s">Revisa por momentos y manda cada grupo a su tema, año y evento</span></div>
+    <div class="lado"><button data-clasificar="${esc(d.ruta)}">Clasificar</button></div></div>`).join('')}</div>`;
   const enDisco = discos.map(d => d.ultimo && d.ultimo.fecha).filter(Boolean).sort().pop();
   const enNube = fotosEnNube();
   h += `<div class="cobertura">${ic(enDisco && enNube ? 'check' : 'alert')}Fotos del iPhone · en disco: ${enDisco ? fechaCorta(enDisco) : 'sin copia'} · en OneDrive: ${enNube ? fechaCorta(enNube) : 'sin copia'}</div>`;
-  h += `<div class="pie">ibackup ${esc(E.version)} · IS del Norte</div>`;
+  h += `<div class="pie">Respaldo iPhone ${esc(E.version)} · IS del Norte · <button class="liga" style="margin:0;font-size:11px" onclick="api().abrir_licencias()">Licencias</button></div>`;
   return h;
 }
 function prepararHTML() {
@@ -442,7 +567,7 @@ function prepararHTML() {
   if (!d) return `<button class="liga" onclick="volver()">‹ Respaldos</button><h1>El destino se desconectó</h1>`;
   const nube = d.tipo === 'cloud';
   let h = `<button class="liga" onclick="volver()">‹ Respaldos</button>
-    <h1>Fotos del iPhone ${nube ? 'a OneDrive' : 'al ' + esc(d.nombre)}</h1>
+    <h1>Fotos del iPhone ${nube ? 'a OneDrive' : 'a ' + esc(d.nombre)}</h1>
     <p class="lead">Copia lo que aún no está ahí, acomodado por año y mes, y verifica cada archivo.</p>`;
   if (E.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(E.error)}</div></div>`;
   if (E.aviso_iphone) h += `<div class="aviso">${ic('alert')}<div>${esc(E.aviso_iphone)}</div></div>`;
@@ -510,7 +635,7 @@ function carpetasHTML() {
   const discos = E.destinos.filter(d => d.tipo === 'disk');
   let h = `<button class="liga" onclick="volver()">‹ Respaldos</button>
     <div style="display:flex;align-items:flex-end;gap:16px"><div style="flex:1">
-      <h1>Carpetas del ${esc(s.nombre)} a OneDrive</h1>
+      <h1>Carpetas de ${esc(s.nombre)} a OneDrive</h1>
       <p class="lead" style="margin:0">Marca lo que quieres subir. En OneDrive queda con las mismas carpetas; lo que ya está arriba no se vuelve a subir.</p></div>
       ${discos.length > 1 ? `<select onchange="api().elegir_disco(this.value).then(pintar)">${discos.map(d => `<option value="${esc(d.ruta)}" ${d.ruta === s.disco ? 'selected' : ''}>Desde: ${esc(d.nombre)}</option>`).join('')}</select>` : ''}
     </div>`;
@@ -653,6 +778,7 @@ function planHTML() {
     <div class="cifra"><div class="v num">${fmt(p.copiar)}</div><div class="l"><span class="clave" style="background:var(--pending)"></span>por copiar${p.reemplazar ? ' · ' + fmt(p.reemplazar) + ' para completar' : ''}</div></div>
   </div>`;
   h += `<div class="panel">${aniosHTML(p.anios)}</div>`;
+  if (p.descartadas) h += `<p class="pista-txt">${fmt(p.descartadas)} archivos que mandaste a «Por borrar» al clasificar se omiten.</p>`;
   h += `<div class="acciones"><button onclick="volver()">Volver</button><span class="relleno"></span>
     ${p.copiar ? `<button class="primario" onclick="copiar()">Copiar ${fmt(p.copiar)} archivos</button>` : `<button class="primario" onclick="mostrarEnFinder()">Mostrar en Finder</button>`}</div>`;
   return h;
@@ -711,7 +837,7 @@ function listoHTML() {
     <li>Ten dos copias: este destino y otra (disco o nube).</li>
     ${r.nube ? '<li>Espera a que OneDrive termine de subir (palomita en Finder).</li>' : ''}
     <li>El reporte lista lo verificado, de lo más pesado a lo más ligero.</li>
-    <li>Después de borrar en Fotos, vacía «Eliminados» para recuperar el espacio.</li>
+    <li>Después de borrar en Fotos, vacía el álbum «Eliminado» para recuperar el espacio.</li>
   </ol></div>`;
   h += `<div class="acciones"><button onclick="volver()">Volver al inicio</button>
     ${r.log ? '<button onclick="api().abrir_log()">Ver errores</button>' : ''}<span class="relleno"></span>
@@ -726,7 +852,11 @@ function pintar(estado) {
   if (estado) E = estado;
   if (!E) return;
   const ruta = document.getElementById('ruta');
-  ruta.classList.toggle('oculta', E.fase === 'inicio');
+  const cla = E.fase === 'clasificar';
+  ruta.classList.toggle('oculta', E.fase === 'inicio' || cla);
+  document.querySelector('main').classList.toggle('clasificar', cla);
+  if (cla) { if (!C) abrirClasificar(); return; }
+  if (C) { C = null; ultimaFirma = ''; }
   if (E.fase !== 'inicio') ruta.innerHTML = rutaHTML();
   const vistas = { inicio: inicioHTML, preparar: prepararHTML, analizando: pasosHTML, plan: planHTML,
                    copiando: copiaHTML, listo: listoHTML, subida_carpetas: carpetasHTML,
@@ -754,10 +884,11 @@ function pintar(estado) {
 }
 
 document.addEventListener('click', (ev) => {
-  const b = ev.target.closest('[data-copia],[data-subida],[data-abrir]');
+  const b = ev.target.closest('[data-copia],[data-subida],[data-abrir],[data-clasificar]');
   if (!b) return;
   if (b.dataset.copia) api().ir_copia(b.dataset.copia).then(pintar);
   else if (b.dataset.subida) api().ir_subida(b.dataset.subida).then(pintar);
+  else if (b.dataset.clasificar) api().ir_clasificar(b.dataset.clasificar).then(pintar);
   else if (b.dataset.abrir) api().abrir_carpeta(b.dataset.abrir).then(pintar);
 });
 document.addEventListener('change', (ev) => {
@@ -786,12 +917,525 @@ const subir = () => api().subir().then(pintar);
 const pausar = () => api().pausar().then(pintar);
 const seguir = () => api().seguir().then(pintar);
 
+/* ---------- sort into folders ----------
+   This screen keeps its own state (C): the grid holds up to thousands of thumbnails and
+   must stay put while the rest of the page polls. */
+
+let C = null;
+const MODOS = { momento: 'Por momento', mes: 'Por mes', anio: 'Por año', carpeta: 'Por carpeta' };
+const PAPELERA = 'Papelera';
+const cosas = (n) => `${fmt(n)} ${n === 1 ? 'archivo' : 'archivos'}`;
+function fotosVideos(f, v) {
+  const p = [];
+  if (f) p.push(`${fmt(f)} ${f === 1 ? 'foto' : 'fotos'}`);
+  if (v) p.push(`${fmt(v)} ${v === 1 ? 'video' : 'videos'}`);
+  return p.join(' y ') || 'vacía';
+}
+
+async function abrirClasificar() {
+  C = { vista: 'fuentes', datos: null, aviso: null, confirma: false };
+  pintarFuentes();
+  await cargarFuentes();
+}
+async function cargarFuentes() {
+  const c = C, r = await api().cla_fuentes();
+  if (C !== c) return;
+  if (r.error) c.error = r.error; else { c.datos = r; c.deshacer = r.deshacer; c.error = null; }
+  c.vista = 'fuentes'; c.confirma = false;
+  pintarFuentes();
+}
+function pintarFuentes() {
+  cerrarPrevia();
+  const d = C.datos;
+  let h = `<div class="cla-lista"><button class="liga" onclick="volver()">‹ Respaldos</button><div class="cla-tit"><div><h1>Clasificar</h1></div>${d ? botonDeshacer() : ''}</div>
+    <p class="lead">Elige una carpeta, revisa sus grupos y mándalos a un tema. Queda como Tema › Año › Evento.</p>`;
+  if (C.error) h += `<div class="aviso error">${ic('alert')}<div>${esc(C.error)}</div></div>`;
+  if (!d) h += C.error ? '' : `<p class="muted"><span class="giro chico"></span> Leyendo las carpetas…</p>`;
+  else {
+    const iconos = { iPhone: 'phone', Chats: 'chat', 'Grupos de WhatsApp': 'chat', 'Carpetas sueltas': 'folder' };
+    for (const s of Object.keys(iconos)) {
+      const fs = d.fuentes.filter(f => f.seccion === s);
+      if (fs.length) h += `<h2>${s}</h2><div class="panel">${fs.map(f => `<div class="renglon">${ic(iconos[s])}
+        <div class="txt"><div class="t">${esc(f.nombre)}</div><div class="s num">${fotosVideos(f.fotos, f.videos)} · ${tam(f.bytes)}</div></div>
+        <button class="chico" data-fuente="${esc(f.id)}" aria-label="Revisar ${esc(f.nombre)}">Revisar</button></div>`).join('')}</div>`;
+    }
+    if (!d.fuentes.length) h += `<div class="panel vacio-txt">Todo está clasificado.</div>`;
+    if (d.meses.length) {
+      const n = d.meses.reduce((a, m) => a + m.carpetas, 0), temas = [...new Set(d.meses.map(m => m.tema))];
+      h += `<h2>Carpetas por mes</h2><div class="panel"><div class="renglon">${ic('folder')}
+        <div class="txt"><div class="t">${esc(temas.join(', '))}</div><div class="s">${fmt(n)} carpetas de mes pasan a su año</div></div>
+        <button class="chico" id="cla-meses">Juntar por año</button></div></div>`;
+    }
+    const p = d.papelera;
+    if (p) {
+      h += `<h2>Por borrar</h2><div class="panel"><div class="renglon">${ic('trash')}
+        <div class="txt"><div class="t">Por borrar</div><div class="s num">${cosas(p.archivos)} · ${tam(p.bytes)}</div></div>
+        <button class="chico" data-fuente="${esc(p.id)}" aria-label="Revisar Por borrar">Revisar</button><button class="chico" id="cla-vaciar">Vaciar…</button></div></div>`;
+      if (C.confirma) h += `<div class="confirmar" role="alertdialog"><div><b>¿Borrar ${cosas(p.archivos)} del disco?</b><br>Se liberan ${tam(p.bytes)}. Es definitivo.</div>
+        <button id="cla-no">Cancelar</button><button class="peligro" id="cla-si">Borrar para siempre</button></div>`;
+    }
+  }
+  if (d && !d.fuentes.some(f => f.seccion === 'Chats' || f.seccion === 'Grupos de WhatsApp'))
+    h += `<p class="pista-txt">Las fotos de tus chats de WhatsApp también caben aquí. <button class="liga" style="margin:0;font-size:12px" onclick="abrirGuia('chats')">Cómo traerlas</button></p>`;
+  h += `</div>` + avisoHTML();
+  const caja = document.querySelector('.cla-lista'), y = caja ? caja.scrollTop : 0;
+  document.getElementById('pantalla').innerHTML = h;
+  document.querySelector('.cla-lista').scrollTop = y;
+  const no = document.getElementById('cla-no');
+  if (no) { no.scrollIntoView({ block: 'center' }); no.focus(); }
+}
+
+async function abrirFuente(id, modo, indice) {
+  const c = C;
+  c.cargando = true;
+  const r = await api().cla_abrir(id, modo || null);
+  if (C !== c) return;
+  c.cargando = false;
+  if (r.error) { avisar(r.error, true); return cargarFuentes(); }
+  Object.assign(c, { vista: 'revisar', fuente: r.fuente, modo: r.modo, modos: r.modos, grupos: r.grupos, temas: ordenarTemas(r.temas, r.fuente.tema),
+    deshacer: r.deshacer, gi: Math.min(indice || 0, Math.max(0, r.grupos.length - 1)), sel: new Set(), ancla: null, abierto: null, nueva: false });
+  pintarRevisar();
+}
+function ordenarTemas(temas, sugerido) {
+  return sugerido ? [...temas.filter(t => t.nombre === sugerido), ...temas.filter(t => t.nombre !== sugerido)] : temas;
+}
+const grupo = () => C.grupos[C.gi];
+// what the keys and the side panel act on: the chosen ones, the video being watched, or the whole group
+const objetivo = () => C.sel.size ? grupo().piezas.filter(p => C.sel.has(p.id)) : previa ? grupo().piezas.filter(p => p.id === previa.id) : grupo().piezas;
+
+function pintarRevisar() {
+  cerrarPrevia();
+  const g = grupo(), papelera = C.fuente.seccion === PAPELERA;
+  const volverA = `<button class="liga" id="cla-volver">‹ Clasificar</button>`;
+  if (!g) {
+    document.getElementById('pantalla').innerHTML = `<div class="cla-lista">${volverA}<div class="cierre"><div class="sello">${ic('check')}</div><div>
+      <h1>${esc(C.fuente.nombre)}</h1><p class="lead">Terminaste esta carpeta.</p></div></div>
+      <div class="acciones"><button class="primario" id="cla-seguir">Elegir otra carpeta</button></div></div>${avisoHTML()}`;
+    return;
+  }
+  const videos = g.piezas.filter(p => p.v).length, bytes = g.piezas.reduce((a, p) => a + p.b, 0);
+  document.getElementById('pantalla').innerHTML = `<div class="cla"><section class="cla-centro">
+    <div class="cla-cab">${volverA}
+      <div class="cla-tit"><div><h1>${esc(g.titulo)}</h1><div class="s num">${esc(C.fuente.nombre)} · ${fotosVideos(g.piezas.length - videos, videos)} · ${tam(bytes)}</div></div>
+        <select id="cla-modo" aria-label="Agrupar">${C.modos.map(m => `<option value="${m}" ${m === C.modo ? 'selected' : ''}>${MODOS[m]}</option>`).join('')}</select>
+        <div class="cla-paso"><button id="cla-ant" aria-label="Grupo anterior" ${C.gi ? '' : 'disabled'}>‹</button><span class="num">${fmt(C.gi + 1)} de ${fmt(C.grupos.length)}</span>
+          <button id="cla-sig" aria-label="Grupo siguiente" ${C.gi < C.grupos.length - 1 ? '' : 'disabled'}>›</button></div></div>
+      <div class="cla-sel" id="cla-sel"></div></div>
+    <div class="cla-grid" id="cla-grid">${g.piezas.map(p => `<button class="foto" data-id="${p.id}" aria-pressed="false" aria-label="${esc(p.n)}" title="${esc(p.n)}">
+      <span class="marca">${ic('check')}</span>${p.v ? `<span class="dato num">${ic('film')}${tam(p.b)}</span>` : ''}</button>`).join('')}</div>
+    </section><aside class="cla-lado" id="cla-lado"></aside></div>${avisoHTML()}`;
+  observar();
+  pintarSeleccion();
+}
+function pintarSeleccion() {
+  const n = C.sel.size, total = grupo().piezas.length;
+  document.querySelectorAll('.foto').forEach(f => f.setAttribute('aria-pressed', C.sel.has(f.dataset.id)));
+  document.getElementById('cla-sel').innerHTML = n
+    ? `<b class="num">${fmt(n)} de ${fmt(total)} elegidas</b><button class="liga" id="cla-todas">Elegir todas</button><button class="liga" id="cla-ninguna">Quitar selección</button>`
+    : `<span class="muted">Se mueve todo el grupo; haz clic para elegir solo algunas. Doble clic amplía.</span>`;
+  pintarLado();
+}
+function botonDeshacer() {
+  const d = C.deshacer, que = d ? (d.accion === 'regresar' ? `${fmt(d.piezas)} de regreso en su carpeta` : `${fmt(d.piezas)} a ${d.texto}`) : '';
+  return `<button class="deshacer" data-deshacer ${d ? `title="Deshacer: ${esc(que)} (⌘Z)"` : 'disabled'}>${ic('back')}Deshacer</button>`;
+}
+function pintarLado() {
+  const g = grupo(), n = objetivo().length, papelera = C.fuente.seccion === PAPELERA;
+  const foco = document.activeElement && document.activeElement.id;
+  let h = `<div class="cla-lado-cab"><h2 class="num">Mover ${fmt(n)} a</h2>${botonDeshacer()}</div><div class="cla-temas">`;
+  if (papelera) h += `<button class="tema" id="cla-regresar">${ic('back')}<span class="n">Regresar a su carpeta</span></button>`;
+  C.temas.forEach((t, i) => {
+    const abierto = C.abierto === t.nombre;
+    h += `<button class="tema ${abierto ? 'abierto' : ''}" data-tema="${esc(t.nombre)}" ${pideEvento(t) ? `aria-expanded="${abierto}"` : ''}>${ic('folder')}<span class="n">${esc(t.nombre)}</span>
+      ${t.nombre === C.fuente.tema ? '<span class="nota">sugerida</span>' : ''}${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
+    if (abierto) h += `<div class="eventos">
+      ${(t.eventos[g.anio] || []).map(e => `<button class="tema" data-evento="${esc(e)}"><span class="n" title="${esc(e)}">${esc(e)}</span></button>`).join('')}
+      <button class="tema" data-evento=""><span class="n">Directo en ${esc(g.anio)}</span></button>
+      <form id="cla-form-evento"><div style="flex:1;min-width:0"><label for="cla-evento">Evento nuevo en ${esc(g.anio)}</label>
+        <div style="display:flex;gap:6px"><input type="text" id="cla-evento" maxlength="80" value="${esc(g.evento || '')}"><button class="chico">Mover</button></div></div></form></div>`;
+  });
+  h += C.nueva ? `<div class="cla-nueva"><form id="cla-form-tema"><div style="flex:1;min-width:0"><label for="cla-tema">Nombre del tema</label>
+      <div style="display:flex;gap:6px"><input type="text" id="cla-tema" maxlength="80"><button class="chico">Mover</button></div></div></form></div>`
+    : `<button class="tema" id="cla-nuevo">${ic('plus')}<span class="n">Tema nuevo</span></button>`;
+  h += `</div>`;
+  if (!papelera) h += `<div class="cla-pie"><button class="tema borrar" id="cla-borrar">${ic('trash')}<span class="n num">Por borrar (${fmt(n)})</span><kbd class="g">⌫</kbd></button></div>`;
+  const lado = document.getElementById('cla-lado'), y = (lado.querySelector('.cla-temas') || {}).scrollTop || 0;
+  lado.innerHTML = h;
+  lado.querySelector('.cla-temas').scrollTop = y;
+  if (foco && lado.querySelector('#' + CSS.escape(foco))) document.getElementById(foco).focus();
+}
+const pideEvento = (t) => t.usa_eventos || !!grupo().evento;
+
+/* thumbnails: only what is on screen, in small batches */
+let vigia = null, cola = [], pidiendo = 0;
+function observar() {
+  if (vigia) vigia.disconnect();
+  cola = [];
+  vigia = new IntersectionObserver(es => {
+    for (const e of es) {
+      const id = e.target.dataset.id;
+      if (e.isIntersecting && !e.target.dataset.lista) { if (!cola.includes(id)) cola.push(id); }
+      else cola = cola.filter(x => x !== id);
+    }
+    surtir();
+  }, { root: document.getElementById('cla-grid'), rootMargin: '300px' });
+  document.querySelectorAll('.foto').forEach(f => vigia.observe(f));
+}
+async function surtir() {
+  while (cola.length && pidiendo < 2) {
+    const lote = cola.splice(0, 8);
+    pidiendo++;
+    api().cla_miniaturas(lote).then(r => {
+      for (const id of lote) {
+        const f = document.querySelector(`.foto[data-id="${id}"]`);
+        if (!f || f.dataset.lista) continue;
+        f.dataset.lista = '1';
+        f.insertAdjacentHTML('afterbegin', r[id] ? `<img src="${r[id]}" alt="">` : `<span class="sin-vista">${ic('alert')}${esc(f.title)}</span>`);
+      }
+    }).catch(console.error).finally(() => { pidiendo--; surtir(); });
+  }
+}
+
+/* videos: a large player with sound opens over the thumbnail while the pointer is on it */
+const TOCABLE = /\.(mov|mp4|m4v)$/i;
+const urlVideo = (p) => p.v && TOCABLE.test(p.n) && E.clasificar.videos ? E.clasificar.videos + p.id : null;
+const reloj = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+let previa = null, relojPrevia = null, enSilencio = false;
+function cerrarPrevia() {
+  clearTimeout(relojPrevia);
+  if (!previa) return;
+  const { caja, video } = previa;
+  previa = null;
+  video.pause(); video.removeAttribute('src'); video.load();       // also closes the file
+  caja.remove();
+  if (C && C.vista === 'revisar' && grupo() && document.getElementById('cla-lado')) pintarLado();
+}
+function abrirPrevia(f) {
+  cerrarPrevia();
+  const p = grupo() && grupo().piezas.find(x => x.id === f.dataset.id), url = p && urlVideo(p);
+  if (!url || !f.isConnected) return;
+  const mini = f.querySelector('img'), caja = document.createElement('div');
+  caja.className = 'previa'; caja.id = 'previa';
+  caja.innerHTML = `<button class="cuadro" data-previa="elegir" aria-label="Elegir ${esc(p.n)}"><video playsinline loop preload="auto"></video><span class="marca">${ic('check')}</span></button>
+    <div class="mandos"><button data-previa="pausa" aria-label="Pausar"></button><button data-previa="-10" aria-label="Retroceder 10 segundos">−10</button><button data-previa="10" aria-label="Avanzar 10 segundos">+10</button>
+      <input type="range" min="0" max="1" step="any" value="0" aria-label="Avance del video"><span class="num" data-hora>0:00</span><button data-previa="sonido"></button></div>`;
+  const video = caja.querySelector('video'), barra = caja.querySelector('input');
+  document.body.append(caja);
+  previa = { id: p.id, f, caja, video, barra, arrastra: false };
+  acomodarPrevia(mini && mini.naturalWidth ? mini.naturalWidth / mini.naturalHeight : 16 / 9);
+  if (mini) video.poster = mini.src;
+  const mia = () => previa && previa.video === video;
+  video.addEventListener('loadedmetadata', () => { if (mia() && video.videoWidth) acomodarPrevia(video.videoWidth / video.videoHeight); });
+  video.addEventListener('timeupdate', () => { if (mia()) pintarMandos(); });
+  for (const e of ['play', 'pause', 'volumechange', 'durationchange']) video.addEventListener(e, () => { if (mia()) pintarMandos(); });
+  video.addEventListener('error', () => { if (mia()) cerrarPrevia(); });
+  barra.addEventListener('pointerdown', () => { previa.arrastra = true; });
+  barra.addEventListener('input', () => { irA(+barra.value * (video.duration || 0)); pintarMandos(); });
+  barra.addEventListener('change', () => { if (mia()) { previa.arrastra = false; barra.blur(); } });
+  video.muted = enSilencio;
+  video.src = url;
+  video.play().catch(() => { if (mia() && !video.muted) { video.muted = true; video.play().catch(() => {}); } });
+  pintarMandos();
+  pintarLado();
+}
+function acomodarPrevia(prop) {
+  // as large as the grid column allows, over its thumbnail, whole inside the window
+  const col = document.querySelector('.cla-centro').getBoundingClientRect(), m = previa.f.getBoundingClientRect(), mandos = 48;
+  let ancho = Math.min(720, col.width - 32), alto = ancho / prop;
+  const altoMax = innerHeight - 32 - mandos;
+  if (alto > altoMax) { alto = altoMax; ancho = Math.max(320, alto * prop); }
+  const x = Math.min(Math.max(m.left + m.width / 2 - ancho / 2, col.left + 16), col.right - 16 - ancho);
+  const y = Math.min(Math.max(m.top + m.height / 2 - alto / 2, 16), innerHeight - 16 - alto - mandos);
+  Object.assign(previa.caja.style, { left: x + 'px', top: y + 'px', width: ancho + 'px', height: alto + mandos + 'px' });
+}
+function pintarMandos() {
+  const { caja, video, barra, arrastra } = previa, d = isFinite(video.duration) ? video.duration : 0;
+  if (!arrastra) barra.value = d ? video.currentTime / d : 0;
+  barra.style.setProperty('--visto', `${100 * barra.value}%`);
+  caja.querySelector('[data-hora]').textContent = `${reloj(video.currentTime)} / ${reloj(d)}`;
+  const poner = (b, icono, texto) => { if (b.dataset.icono !== icono) { b.dataset.icono = icono; b.innerHTML = ic(icono); b.setAttribute('aria-label', texto); b.title = texto; } };
+  poner(caja.querySelector('[data-previa="pausa"]'), video.paused ? 'play' : 'pause', video.paused ? 'Reproducir' : 'Pausar');
+  poner(caja.querySelector('[data-previa="sonido"]'), video.muted ? 'mute' : 'sound', video.muted ? 'Activar sonido' : 'Silenciar');
+  caja.querySelector('.cuadro').setAttribute('aria-pressed', C.sel.has(previa.id));
+}
+function irA(t) {
+  const v = previa.video, d = v.duration || 0;
+  t = Math.min(Math.max(t, 0), Math.max(0, d - 0.1));
+  if (v.fastSeek && previa.arrastra) v.fastSeek(t); else v.currentTime = t;
+}
+function mandoPrevia(que) {
+  const v = previa.video;
+  if (que === 'elegir') elegir(previa.id);
+  else if (que === 'pausa') { if (v.paused) v.play().catch(() => {}); else v.pause(); }
+  else if (que === 'sonido') { enSilencio = v.muted = !v.muted; }
+  else irA(v.currentTime + Number(que));
+  if (previa) pintarMandos();
+}
+document.addEventListener('mouseover', (ev) => {
+  if (!C || C.vista !== 'revisar' || visor) return;
+  if (ev.target.closest('.previa') || (previa && previa.arrastra)) return clearTimeout(relojPrevia);
+  const f = ev.target.closest('.foto');
+  if (previa && f === previa.f) return;
+  clearTimeout(relojPrevia);
+  if (previa) cerrarPrevia();
+  if (f) relojPrevia = setTimeout(() => abrirPrevia(f), 300);
+});
+document.addEventListener('pointerup', () => { if (previa) previa.arrastra = false; });
+document.addEventListener('scroll', () => { if (previa) cerrarPrevia(); else clearTimeout(relojPrevia); }, true);
+document.documentElement.addEventListener('mouseleave', () => { if (!previa || !previa.arrastra) cerrarPrevia(); });
+window.addEventListener('blur', cerrarPrevia);
+
+/* actions */
+let ocupado = false;
+async function actuar(hacer, verbo) {
+  if (ocupado || C.vista !== 'revisar' || !grupo()) return;
+  ocupado = true;
+  const ps = objetivo();
+  cerrarPrevia();
+  try {
+    const espera = setTimeout(() => avisar(`Moviendo ${fmt(ps.length)}…`), 350);
+    const r = await hacer(ps.map(p => p.id)).finally(() => clearTimeout(espera));
+    if (r.movidas) {
+      const fuera = new Set(r.movidas), g = grupo();
+      g.piezas = g.piezas.filter(p => !fuera.has(p.id));
+      if (!g.piezas.length) { C.grupos.splice(C.gi, 1); C.gi = Math.min(C.gi, Math.max(0, C.grupos.length - 1)); }
+      C.sel = new Set(); C.ancla = null; C.abierto = null; C.nueva = false;
+      C.temas = ordenarTemas(r.temas, C.fuente.tema);
+      C.deshacer = r.deshacer;
+      if (!r.error) avisar(r.accion === 'regresar' ? `${fmt(r.movidas.length)} de regreso en su carpeta` : `${fmt(r.movidas.length)} a ${r.texto}`, false, true);
+      if (g.piezas.length) {
+        const y = document.getElementById('cla-grid').scrollTop;
+        for (const id of fuera) { const f = document.querySelector(`.foto[data-id="${id}"]`); if (f) f.remove(); }
+        document.getElementById('cla-grid').scrollTop = y;
+        const videos = g.piezas.filter(p => p.v).length;
+        document.querySelector('.cla-tit .s').textContent = `${C.fuente.nombre} · ${fotosVideos(g.piezas.length - videos, videos)} · ${tam(g.piezas.reduce((a, p) => a + p.b, 0))}`;
+        pintarSeleccion();
+      } else pintarRevisar();
+    }
+    if (r.error) avisar(r.error, true);
+  } finally { ocupado = false; }
+}
+const moverA = (tema, evento) => actuar(ids => api().cla_mover(ids, tema, evento || null));
+const mandarABorrar = () => { if (C.fuente.seccion !== PAPELERA) actuar(ids => api().cla_borrar(ids)); };
+function tocarTema(nombre) {
+  const t = C.temas.find(x => x.nombre === nombre);
+  if (!t) return;
+  if (!pideEvento(t)) return moverA(nombre);
+  C.abierto = C.abierto === nombre ? null : nombre; C.nueva = false;
+  pintarLado();
+  const campo = document.getElementById('cla-evento');
+  if (campo) { campo.scrollIntoView({ block: 'nearest' }); campo.focus(); campo.select(); }
+}
+async function deshacer() {
+  if (ocupado) return;
+  ocupado = true;
+  try {
+    const r = await api().cla_deshacer();
+    avisar(r.error || (r.archivos ? `Deshecho: ${fmt(r.piezas)} de regreso en su carpeta` : 'Esos archivos ya se movieron de ahí'), !!r.error);
+    if (C.vista !== 'revisar') await cargarFuentes();
+    else {
+      await abrirFuente(C.fuente.id, C.modo, C.gi);
+      const ids = new Set(r.ids || []), i = C.grupos ? C.grupos.findIndex(g => g.piezas.some(p => ids.has(p.id))) : -1;
+      if (C.vista === 'revisar' && i >= 0 && i !== C.gi) { C.gi = i; pintarRevisar(); }
+    }
+  } finally { ocupado = false; }
+}
+
+let relojAviso = null;
+function avisoHTML() {
+  const a = C && C.aviso;
+  return `<div id="cla-aviso-caja" role="status">${a ? `<div class="cla-aviso ${a.mal ? 'mal' : ''}"><span>${esc(a.texto)}</span>${a.deshacer ? '<button id="cla-deshacer">Deshacer</button>' : ''}</div>` : ''}</div>`;
+}
+function avisar(texto, mal, conDeshacer) {
+  C.aviso = { texto, mal, deshacer: conDeshacer };
+  const poner = () => { const caja = document.getElementById('cla-aviso-caja'); if (caja) caja.outerHTML = avisoHTML(); };
+  poner();
+  clearTimeout(relojAviso);
+  relojAviso = setTimeout(() => { if (C) { C.aviso = null; poner(); } }, mal ? 9000 : 7000);
+}
+
+/* viewer */
+let visor = null;
+async function ampliar(id) {
+  const p = grupo().piezas.find(x => x.id === id);
+  if (!p) return;
+  cerrarPrevia();
+  visor = id;
+  let v = document.getElementById('visor');
+  if (!v) { document.body.insertAdjacentHTML('beforeend', '<div class="visor" id="visor" role="dialog" aria-label="Vista ampliada"></div>'); v = document.getElementById('visor'); }
+  v.innerHTML = `<header><span class="num">${esc(p.n)} · ${new Date(p.f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · ${tam(p.b)}</span>
+    ${p.v && !urlVideo(p) ? '<button id="visor-play">Reproducir</button>' : ''}<button id="visor-elegir">${C.sel.has(id) ? 'Quitar de la selección' : 'Elegir'}</button><button id="visor-cerrar">Cerrar</button></header><div class="lienzo"></div>`;
+  if (urlVideo(p)) {
+    v.querySelector('.lienzo').innerHTML = `<video src="${urlVideo(p)}" controls autoplay playsinline></video>`;
+    return;
+  }
+  const url = await api().cla_vista(id);
+  if (visor === id) v.querySelector('.lienzo').innerHTML = url ? `<img src="${url}" alt="${esc(p.n)}">` : 'Este archivo se abre desde Finder.';
+}
+function cerrarVisor() {
+  visor = null;
+  const v = document.getElementById('visor'), m = v && v.querySelector('video');
+  if (m) { m.pause(); m.removeAttribute('src'); m.load(); }
+  if (v) v.remove();
+}
+function pasarVisor(d) {
+  const ps = grupo().piezas, i = ps.findIndex(p => p.id === visor) + d;
+  if (ps[i]) ampliar(ps[i].id);
+}
+
+function elegir(id, rango) {
+  const ps = grupo().piezas;
+  if (rango && C.ancla) {
+    const a = ps.findIndex(p => p.id === C.ancla), b = ps.findIndex(p => p.id === id);
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++) C.sel.add(ps[i].id);
+  } else if (C.sel.has(id)) C.sel.delete(id); else C.sel.add(id);
+  C.ancla = id;
+  pintarSeleccion();
+}
+function irGrupo(d) {
+  const i = C.gi + d;
+  if (i < 0 || i >= C.grupos.length) return;
+  Object.assign(C, { gi: i, sel: new Set(), ancla: null, abierto: null, nueva: false });
+  pintarRevisar();
+}
+document.addEventListener('click', async (ev) => {
+  if (!C) return;
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.previa) { if (previa && !(b.dataset.previa === 'elegir' && ev.detail > 1)) mandoPrevia(b.dataset.previa); return; }
+  if (b.id === 'cla-deshacer' || 'deshacer' in b.dataset) return deshacer();
+  if (b.id === 'visor-cerrar') return cerrarVisor();
+  if (b.id === 'visor-play') return api().cla_reproducir(visor);
+  if (b.id === 'visor-elegir') { elegir(visor); b.textContent = C.sel.has(visor) ? 'Quitar de la selección' : 'Elegir'; return; }
+  if (b.dataset.fuente) { b.disabled = true; b.textContent = 'Abriendo…'; return abrirFuente(b.dataset.fuente); }
+  if (b.id === 'cla-meses') { b.disabled = true; const r = await api().cla_meses(); avisar(r.error || 'Listo: quedaron juntas por año', !!r.error, !r.error); return cargarFuentes(); }
+  if (b.id === 'cla-vaciar') { C.confirma = true; C.aviso = null; return pintarFuentes(); }
+  if (b.id === 'cla-no') { C.confirma = false; return pintarFuentes(); }
+  if (b.id === 'cla-si') { b.disabled = true; b.textContent = 'Borrando…'; const r = await api().cla_vaciar(C.datos.papelera.archivos);
+    avisar(r.error || `Se borraron ${cosas(r.archivos)} · ${tam(r.bytes)} libres`, !!r.error); return cargarFuentes(); }
+  if (b.id === 'cla-volver' || b.id === 'cla-seguir') { C.datos = null; C.vista = 'fuentes'; pintarFuentes(); return cargarFuentes(); }
+  if (C.vista !== 'revisar') return;
+  if (b.classList.contains('foto')) { if (ev.detail < 2) elegir(b.dataset.id, ev.shiftKey); return; }
+  if (b.id === 'cla-ant') return irGrupo(-1);
+  if (b.id === 'cla-sig') return irGrupo(1);
+  if (b.id === 'cla-todas') { grupo().piezas.forEach(p => C.sel.add(p.id)); return pintarSeleccion(); }
+  if (b.id === 'cla-ninguna') { C.sel.clear(); return pintarSeleccion(); }
+  if (b.id === 'cla-borrar') return mandarABorrar();
+  if (b.id === 'cla-regresar') return actuar(ids => api().cla_regresar(ids));
+  if (b.id === 'cla-nuevo') { C.nueva = true; C.abierto = null; pintarLado(); return document.getElementById('cla-tema').focus(); }
+  if (b.dataset.tema) return tocarTema(b.dataset.tema);
+  if ('evento' in b.dataset) return moverA(C.abierto, b.dataset.evento);
+});
+document.addEventListener('dblclick', (ev) => {
+  if (C && previa && ev.target.closest('.previa .cuadro')) { const id = previa.id; elegir(id); return ampliar(id); }
+  const f = C && ev.target.closest('.foto');
+  if (f) { elegir(f.dataset.id); ampliar(f.dataset.id); }      // the first click of the pair had toggled it
+});
+document.addEventListener('submit', (ev) => {
+  if (!C) return;
+  ev.preventDefault();
+  const campo = ev.target.querySelector('input'), texto = campo.value.trim();
+  if (!texto) return campo.focus();
+  if (ev.target.id === 'cla-form-evento') moverA(C.abierto, texto); else moverA(texto);
+});
+document.addEventListener('change', (ev) => {
+  if (C && ev.target.id === 'cla-modo') abrirFuente(C.fuente.id, ev.target.value);
+});
+document.addEventListener('keydown', (ev) => {
+  if (!C || ev.target.matches('input:not([type=range]), select')) { if (C && ev.key === 'Escape' && C.vista === 'revisar') { C.abierto = null; C.nueva = false; pintarLado(); } return; }
+  const cmd = ev.metaKey || ev.ctrlKey;
+  if (visor) {
+    if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); cerrarVisor(); }
+    else if (ev.key === 'ArrowLeft') pasarVisor(-1);
+    else if (ev.key === 'ArrowRight') pasarVisor(1);
+    return;
+  }
+  if (cmd && ev.key === 'z') { ev.preventDefault(); return deshacer(); }
+  if (C.vista !== 'revisar' || !grupo()) return;
+  if (previa && !cmd) {
+    const que = { ' ': 'pausa', ArrowLeft: '-5', ArrowRight: '5', m: 'sonido' }[ev.key];
+    if (que) { ev.preventDefault(); return mandoPrevia(que); }
+    if (ev.key === 'Escape') return cerrarPrevia();
+  }
+  if (cmd && ev.key === 'a') { ev.preventDefault(); grupo().piezas.forEach(p => C.sel.add(p.id)); return pintarSeleccion(); }
+  if (cmd || ev.altKey) return;
+  if (ev.key === 'Escape') { C.sel.clear(); C.abierto = null; C.nueva = false; pintarSeleccion(); }
+  else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); irGrupo(ev.key === 'ArrowLeft' ? -1 : 1); }
+  else if (ev.key === 'Backspace' || ev.key === 'Delete') { ev.preventDefault(); if (!ev.repeat) mandarABorrar(); }
+  else if (ev.key === ' ') {
+    const f = document.querySelector('.foto:hover') || (document.activeElement.classList.contains('foto') ? document.activeElement : null);
+    if (f) { ev.preventDefault(); ampliar(f.dataset.id); }
+  } else if (/^[1-9]$/.test(ev.key) && !ev.repeat && C.temas[ev.key - 1]) { ev.preventDefault(); tocarTema(C.temas[ev.key - 1].nombre); }
+});
+
+/* ---------- guide ---------- */
+
+const GUIA = [
+  { id: 'respaldar', icono: 'phone', titulo: 'Respaldar el iPhone', lead: 'Tus fotos y videos pasan al disco, en carpetas por año y mes.', pasos: [
+    'Conecta el iPhone con su cable y desbloquéalo. Si pregunta, toca <b>Confiar</b> y escribe tu código.',
+    'Conecta un disco externo a la Mac.',
+    'En <b>Fotos del iPhone</b> toca <b>Copiar</b> y luego <b>Revisar qué falta</b>.',
+    'Revisa el resumen y confirma. Cada archivo se compara con el original al terminar.'],
+    nota: 'La primera vez, macOS pide permiso para leer el disco: toca <b>Permitir</b>. La próxima copia solo lleva lo nuevo.' },
+  { id: 'clasificar', icono: 'folder', titulo: 'Clasificar fotos', lead: 'Pasa cada grupo de fotos a su tema, por ejemplo Viajes › 2024 › Playa.', pasos: [
+    'Toca <b>Clasificar</b> y elige una carpeta.',
+    'Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha.',
+    'Para mover solo algunas, haz clic en ellas primero. Con mayúsculas eliges un tramo.',
+    'Pasa el cursor sobre un video para verlo en grande y con audio.',
+    'Lo que ya no quieras va a <b>Por borrar</b>. Se elimina cuando tocas <b>Vaciar</b>.'],
+    nota: 'Teclas: <kbd>1</kbd>–<kbd>9</kbd> tema · <kbd class="g">⌫</kbd> por borrar · <kbd>←</kbd> <kbd>→</kbd> grupo · espacio amplía · <kbd>⌘Z</kbd> deshace.' },
+  { id: 'chats', icono: 'chat', titulo: 'Chats de WhatsApp', lead: 'Las fotos de tus chats se clasifican igual que las demás.', pasos: [
+    'En WhatsApp abre el chat, toca su nombre y elige <b>Exportar chat</b>, con todos los archivos.',
+    'Mándalo a tu Mac con AirDrop o guárdalo en Archivos.',
+    'En la Mac, haz doble clic en el archivo .zip para abrirlo.',
+    'Crea una carpeta <b>Chats</b> en tu disco y arrastra ahí la del chat. Los grupos van en <b>Chats › Grupos</b>.',
+    'Abre <b>Clasificar</b>: el chat aparece en la lista.'],
+    nota: 'Al clasificar se mueven las fotos y los videos. El texto y los audios se quedan en la carpeta del chat.' },
+  { id: 'onedrive', icono: 'cloud', titulo: 'Subir a OneDrive', lead: 'Una segunda copia en la nube, directo desde el disco.', pasos: [
+    'Toca <b>Conectar OneDrive</b> e inicia sesión en el navegador.',
+    'Toca <b>Elegir carpetas</b> y marca lo que quieres subir, por ejemplo <b>Fotos</b>.',
+    'Toca <b>Subir</b> y deja la Mac encendida con el disco conectado.',
+    'Al terminar, cada archivo se compara con el de la nube.'],
+    nota: 'Conviene clasificar primero: si mueves carpetas después de subirlas, se suben otra vez en su lugar nuevo.' },
+  { id: 'liberar', icono: 'check', titulo: 'Liberar el iPhone', lead: 'Con dos copias verificadas, recuperas espacio en el teléfono.', pasos: [
+    'Ten tus fotos en dos lugares: el disco y OneDrive, u otro disco.',
+    'Haz una copia nueva y toca <b>Abrir reporte</b>: lista lo respaldado, de lo más pesado a lo más ligero.',
+    'En el iPhone, abre Fotos y borra lo que ya está en el reporte.',
+    'En Fotos, baja a <b>Utilidades</b> › <b>Eliminado</b>, toca <b>Más</b> y <b>Eliminar todo</b>. En ese momento se libera el espacio.'],
+    nota: 'Si usas Fotos en iCloud, lo que borras en el iPhone también se borra en iCloud y en tus otros dispositivos.' },
+];
+function abrirGuia(id) {
+  const g = GUIA.find(x => x.id === id) || GUIA[0];
+  let caja = document.getElementById('guia');
+  if (!caja) { document.body.insertAdjacentHTML('beforeend', '<div class="guia" id="guia" role="dialog" aria-label="Cómo se usa"></div>'); caja = document.getElementById('guia'); }
+  caja.innerHTML = `<nav><h2>Cómo se usa</h2>${GUIA.map(x => `<button data-guia="${x.id}" aria-current="${x === g}">${ic(x.icono)}${x.titulo}</button>`).join('')}
+      <span class="relleno"></span><button data-guia="cerrar" class="primario" style="justify-content:center;padding:9px;color:var(--accent-ink);background:var(--accent)">${E && E.bienvenida ? 'Empezar' : 'Cerrar'}</button></nav>
+    <article><h1>${g.titulo}</h1><p class="lead">${g.lead}</p><img src="guia/${g.id}.jpg" alt=""><ol>${g.pasos.map(p => `<li><span>${p}</span></li>`).join('')}</ol><p class="nota">${g.nota}</p></article>`;
+}
+function cerrarGuia() {
+  const caja = document.getElementById('guia');
+  if (caja) caja.remove();
+  if (E && E.bienvenida) { E.bienvenida = false; api().bienvenida_vista(); }
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-guia]');
+  if (b) { if (b.dataset.guia === 'cerrar') cerrarGuia(); else abrirGuia(b.dataset.guia); }
+});
+document.addEventListener('keydown', (ev) => {
+  if (!document.getElementById('guia')) return;
+  ev.stopImmediatePropagation();                    // the screen below stays still
+  if (ev.key === 'Escape') cerrarGuia();
+}, true);
+
 let ultimaBusqueda = 0;
 async function ciclo() {
   try {
     if (!E || (['inicio', 'preparar'].includes(E.fase) && Date.now() - ultimaBusqueda > 3000)) {
+      const primera = !E;
       ultimaBusqueda = Date.now();
       pintar(await api().buscar());
+      if (primera && E.bienvenida) abrirGuia();
     } else {
       pintar(await api().estado());
     }

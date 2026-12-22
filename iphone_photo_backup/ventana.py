@@ -17,9 +17,12 @@ import tempfile
 import threading
 import time
 from collections import Counter, deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import __version__, cli, nube
+from .clasificar import Clasificador, ErrorClasificar, carpeta_entrada, hay_que_clasificar
+from .videos import ServidorVideos
 
 HTML = Path(__file__).with_name("ventana.html")
 CONFIG = Path.home() / "Library" / "Application Support" / "ibackup" / "ventana.json"
@@ -61,8 +64,13 @@ def _leer_config():
 
 
 def _guardar_config(data):
+    """Write the whole configuration; to change some keys, use _cambiar_config."""
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     CONFIG.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def _cambiar_config(**cambios):
+    _guardar_config(dict(_leer_config(), **cambios))
 
 
 def _grupo(reldir):
@@ -101,6 +109,10 @@ def _miniatura(path, salida):
             shutil.rmtree(f, ignore_errors=True) if f.is_dir() else f.unlink(missing_ok=True)
 
 
+def _data_url(jpeg):
+    return f"data:image/jpeg;base64,{base64.b64encode(jpeg).decode()}" if jpeg else None
+
+
 class Api:
     """Methods the page calls as pywebview.api.<name>(). Each runs in its own thread."""
 
@@ -120,6 +132,8 @@ class Api:
         self._speed = deque(maxlen=40)
         self._proc = None              # running rclone, if any
         self._caffeinate = None
+        self._cla = None               # Clasificador of the open disk
+        self._videos = None            # local server the page plays videos from
         self._estado = self._inicial()
         THUMBS.mkdir(parents=True, exist_ok=True)
 
@@ -130,7 +144,7 @@ class Api:
         return {
             'version': __version__,
             # inicio (copias) · preparar · analizando · plan · copiando · listo
-            # carpetas · subiendo · subida_lista
+            # carpetas · subiendo · subida_lista · clasificar
             'fase': 'inicio',
             'iphone': None,
             'aviso_iphone': None,
@@ -151,6 +165,8 @@ class Api:
             'subidas': cfg.get('subidas', {}),
             'pendiente': cfg.get('subida_pendiente'),
             'subida': None,
+            'clasificar': None,
+            'bienvenida': not cfg.get('bienvenida_vista'),
         }
 
     def _set(self, **kw):
@@ -168,6 +184,11 @@ class Api:
     def estado(self):
         with self._lock:
             return json.loads(json.dumps(self._estado, default=str))
+
+    def bienvenida_vista(self):
+        _cambiar_config(bienvenida_vista=True)
+        self._set(bienvenida=False)
+        return self.estado()
 
     # ---------- start screen ----------
 
@@ -193,6 +214,7 @@ class Api:
                     usado = self._usado_nube(path)
                     plan = int(_leer_config().get('plan_nube_gb', PLAN_NUBE / 1024**3) * 1024**3)
                     destino.update(total=plan, libre=max(plan - usado, 0), usado=usado, cuenta=False)
+            destino['clasificable'] = kind == 'disk' and hay_que_clasificar(path, self._carpeta_en(path))
             destino['ultimo'] = self._ultimo_respaldo(self._carpeta_sugerida([destino]))
             destinos.append(destino)
 
@@ -249,8 +271,7 @@ class Api:
         if cache and time.time() - cache[0] < 300:
             return cache[1]
         dato = None
-        rclone = shutil.which('rclone') or next(
-            (p for p in ('/opt/homebrew/bin/rclone', '/usr/local/bin/rclone') if os.path.exists(p)), None)
+        rclone = nube.rclone_bin()
         if rclone:
             try:
                 remotos = json.loads(subprocess.run([rclone, 'config', 'dump'], capture_output=True,
@@ -327,21 +348,20 @@ class Api:
         return info
 
     def _carpeta_sugerida(self, destinos):
-        for d in destinos:
-            for sub in ("Fotos/Fotos iPhone", "Fotos iPhone"):
-                if os.path.isdir(os.path.join(d['ruta'], sub)):
-                    return os.path.join(d['ruta'], sub)
-        if destinos:
-            return os.path.join(destinos[0]['ruta'], "Fotos iPhone")
-        return None
+        """The backup folder that already exists on one of these, or the one to create."""
+        opciones = [carpeta_entrada(d['ruta']) for d in destinos]
+        return next((c for c in opciones if os.path.isdir(c)), opciones[0] if opciones else None)
+
+    def _carpeta_en(self, ruta):
+        """The backup folder on this disk: the one the person chose last, if it lives there."""
+        guardada = _leer_config().get('carpeta')
+        if guardada and (guardada == ruta or guardada.startswith(ruta + os.sep)):
+            return guardada
+        return self._carpeta_sugerida([{'ruta': ruta}])
 
     def ir_copia(self, ruta):
         """Open the iPhone → `ruta` copy: keep the saved folder if it lives there."""
-        guardada = _leer_config().get('carpeta')
-        if guardada and (guardada == ruta or guardada.startswith(ruta + os.sep)):
-            carpeta = guardada
-        else:
-            carpeta = self._carpeta_sugerida([{'ruta': ruta}])
+        carpeta = self._carpeta_en(ruta)
         self._set(fase='preparar', carpeta=carpeta, ultimo=self._ultimo_respaldo(carpeta), error=None)
         return self.estado()
 
@@ -379,7 +399,7 @@ class Api:
         if not raiz or not self._estado['iphone']:
             self._set(error="Elige un iPhone conectado y una carpeta en un disco o en la nube.")
             return self.estado()
-        _guardar_config({'carpeta': carpeta, 'separar_capturas': self._estado['separar_capturas']})
+        _cambiar_config(carpeta=carpeta, separar_capturas=self._estado['separar_capturas'])
         self._stop.clear()
         base = self._inicial()
         self._set(fase='analizando', pasos=base['pasos'], plan=None, progreso=None, recientes=[],
@@ -478,6 +498,8 @@ class Api:
     def _resumen_plan(self, items, to_copy, carpeta):
         por_copiar = {id(i) for i in to_copy}
         anios = {}
+        descartadas = sum(1 for i in items if i.get('discarded'))
+        items = [i for i in items if not i.get('discarded')]
         for i in items:
             g = _grupo(i['reldir'])
             fila = anios.setdefault(g, {'grupo': g, 'resp': 0, 'resp_bytes': 0, 'copiar': 0, 'copiar_bytes': 0})
@@ -500,6 +522,7 @@ class Api:
             'copiar_bytes': bytes_copiar,
             'reemplazar': sum(1 for i in to_copy if i.get('kind') == 'replace'),
             'ya': len(items) - len(to_copy),
+            'descartadas': descartadas,
             'fotos': tipos[False],
             'videos': tipos[True],
             'libre': libre,
@@ -915,6 +938,81 @@ class Api:
         """The uploaded folders on onedrive.live.com."""
         subprocess.Popen(['open', 'https://onedrive.live.com/?id=root'])
 
+    # ---------- sort into folders ----------
+
+    def ir_clasificar(self, disco):
+        if self._worker and self._worker.is_alive():
+            return self.estado()
+        if not os.path.isdir(disco):
+            self._set(error="Conecta el disco donde están tus fotos.")
+            return self.estado()
+        self._cla = Clasificador(disco, self._carpeta_en(disco))
+        if self._videos is None:
+            self._videos = ServidorVideos(lambda pid: self._cla.ruta(pid) if self._cla else None)
+        self._set(fase='clasificar', error=None,
+                  clasificar={'disco': disco, 'nombre': os.path.basename(disco), 'videos': self._videos.url})
+        return self.estado()
+
+    def _clasificar(self, hacer):
+        """Run one sorting action; what goes wrong comes back as {'error': text}."""
+        if not self._cla:
+            return {'error': "Vuelve a abrir Clasificar."}
+        try:
+            return hacer(self._cla)
+        except ErrorClasificar as e:
+            return {'error': str(e)}
+        except OSError as e:
+            return {'error': f"El disco no respondió: {e.strerror or e}"}
+
+    def cla_fuentes(self):
+        return self._clasificar(lambda c: c.fuentes())
+
+    def cla_abrir(self, fuente, modo=None):
+        return self._clasificar(lambda c: c.abrir(fuente, modo))
+
+    def cla_mover(self, ids, tema, evento=None):
+        return self._clasificar(lambda c: c.mover(ids, tema, evento))
+
+    def cla_borrar(self, ids):
+        return self._clasificar(lambda c: c.borrar(ids))
+
+    def cla_regresar(self, ids):
+        return self._clasificar(lambda c: c.regresar(ids))
+
+    def cla_deshacer(self):
+        return self._clasificar(lambda c: c.deshacer())
+
+    def cla_meses(self):
+        return self._clasificar(lambda c: c.juntar_meses())
+
+    def cla_vaciar(self, esperados):
+        return self._clasificar(lambda c: c.vaciar(esperados))
+
+    def cla_miniaturas(self, ids):
+        """{id: data URL or None}, four at a time."""
+        c = self._cla
+        if not c:
+            return {}
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            return dict(zip(ids, pool.map(lambda i: _data_url(c.miniatura(i)), ids)))
+
+    def cla_vista(self, pid):
+        return _data_url(self._cla.miniatura(pid, 1600)) if self._cla else None
+
+    def cla_reproducir(self, pid):
+        """Play a video in a Quick Look window."""
+        ruta = self._cla.ruta(pid) if self._cla else None
+        if ruta and os.path.isfile(ruta):
+            subprocess.Popen(['qlmanage', '-p', ruta], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def abrir_licencias(self):
+        """The licenses that travel inside the downloadable app, or the project page."""
+        incluidas = Path(getattr(sys, '_MEIPASS', '')) / 'Licencias.txt'
+        if getattr(sys, 'frozen', False) and incluidas.exists():
+            subprocess.Popen(['open', '-e', str(incluidas)])
+        else:
+            subprocess.Popen(['open', 'https://github.com/jorgesoto98/iphone-photo-backup#licencia'])
+
     # ---------- end screen ----------
 
     def abrir_reporte(self):
@@ -939,6 +1037,7 @@ class Api:
             self._stop.set()
             self._worker.join(timeout=5)
         self._cerrar_manifest()
+        self._cla = None
         base = self._inicial()
         base.update(iphone=self._estado['iphone'], destinos=self._estado['destinos'],
                     carpeta=self._estado['carpeta'], separar_capturas=self._estado['separar_capturas'],
@@ -953,6 +1052,9 @@ class Api:
         if self._worker and self._worker.is_alive():
             self._worker.join(timeout=20)
         self._cerrar_manifest()
+        if self._videos:
+            self._videos.cerrar()
+            self._videos = None
 
 
 def main():
@@ -964,6 +1066,9 @@ def main():
     except ImportError:
         print("Falta pywebview. Instálalo con:  pip3 install --user 'pywebview>=6.2'")
         return 1
+    if '--revisar' in sys.argv:
+        from .revision import revisar
+        return revisar(HTML)
     api = Api()
     window = webview.create_window(
         "Respaldo de fotos del iPhone", url=str(HTML), js_api=api,

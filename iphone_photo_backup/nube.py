@@ -10,16 +10,21 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 
-# Hidden files (.DS_Store, ._x, .Spotlight-V100, .Trashes…) stay on the disk.
-EXCLUIR = ['--exclude', '.*', '--exclude', '.*/**']
+# Hidden files (.DS_Store, ._x, .Spotlight-V100, .Trashes…) and «Por borrar» stay on the disk.
+POR_BORRAR = 'Por borrar'
+EXCLUIR = ['--exclude', '.*', '--exclude', '.*/**', '--exclude', f'{POR_BORRAR}/**']
 COMUNES = ['--use-json-log', '--stats', '1s', '--stats-log-level', 'NOTICE', '--log-level', 'NOTICE']
 
 _cache_remoto = (0.0, None)
 
 
 def rclone_bin():
+    incluido = os.path.join(getattr(sys, '_MEIPASS', ''), 'rclone')      # the downloadable app brings its own
+    if getattr(sys, 'frozen', False) and os.path.exists(incluido):
+        return incluido
     return shutil.which('rclone') or next(
         (p for p in ('/opt/homebrew/bin/rclone', '/usr/local/bin/rclone') if os.path.exists(p)), None)
 
@@ -79,7 +84,7 @@ def medir(ruta, sigue=lambda: True):
         try:
             with os.scandir(actual) as it:
                 for e in it:
-                    if e.name.startswith('.'):
+                    if e.name.startswith('.') or e.name == POR_BORRAR:
                         continue
                     try:
                         if e.is_dir(follow_symlinks=False):
