@@ -13,7 +13,8 @@ Gratis y de código abierto.
 
 - **Respalda el iPhone** a un disco externo, por año y mes, con la fecha en que se tomó cada foto. Cada archivo se verifica.
 - **Clasifica** por momentos: haces clic en un tema y el grupo entero queda en `Viajes/2024/Playa`. Todo se puede deshacer.
-- **Muestra los videos en grande** al pasar el cursor, con audio y barra de avance.
+- **Una por una:** decide con las flechas del teclado o deslizando, para grupos donde hay de todo.
+- **Vista previa** de fotos y videos junto a la cuadrícula, con audio y barra de avance.
 - **Junta las fotos de tus chats de WhatsApp** con las demás.
 - **Sube carpetas a OneDrive** directo desde el disco y compara cada archivo al terminar.
 - **Todo pasa en tu Mac.** Tus fotos solo salen de ella si tú las subes a tu OneDrive.
@@ -37,9 +38,10 @@ Los mismos que trae la app en **Cómo se usa**.
 |---|---|---|
 | 1 | [Respaldar el iPhone](#1-respaldar-el-iphone) | Tus fotos y videos pasan al disco, en carpetas por año y mes. |
 | 2 | [Clasificar fotos](#2-clasificar-fotos) | Pasa cada grupo de fotos a su tema, por ejemplo Viajes › 2024 › Playa. |
-| 3 | [Chats de WhatsApp](#3-chats-de-whatsapp) | Las fotos de tus chats se clasifican igual que las demás. |
-| 4 | [Subir a OneDrive](#4-subir-a-onedrive) | Una segunda copia en la nube, directo desde el disco. |
-| 5 | [Liberar el iPhone](#5-liberar-el-iphone) | Con dos copias verificadas, recuperas espacio en el teléfono. |
+| 3 | [Una por una](#3-una-por-una) | Decide con las flechas del teclado, para grupos donde hay de todo. |
+| 4 | [Chats de WhatsApp](#4-chats-de-whatsapp) | Las fotos de tus chats se clasifican igual que las demás. |
+| 5 | [Subir a OneDrive](#5-subir-a-onedrive) | Una segunda copia en la nube, directo desde el disco. |
+| 6 | [Liberar el iPhone](#6-liberar-el-iphone) | Con dos copias verificadas, recuperas espacio en el teléfono. |
 
 ### 1. Respaldar el iPhone
 
@@ -63,16 +65,30 @@ Pasa cada grupo de fotos a su tema, por ejemplo Viajes › 2024 › Playa.
 1. Toca **Clasificar** y elige una carpeta.
 2. Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha y elige si queda junto con las de su año o en su propia carpeta.
 3. Para mover solo algunas, haz clic en ellas primero. Con mayúsculas eliges un tramo.
-4. Pasa el cursor sobre un video para verlo en grande y con audio.
+4. Detén el cursor sobre una foto o un video para verlo en la vista previa. Los videos suenan y se pueden adelantar.
 5. Lo que ya no quieras va a **Por borrar**. Se elimina cuando tocas **Vaciar**.
 
-**Ver un video antes de decidir:** pasa el cursor encima. Avanza con la barra o salta de 10 en 10 segundos.
+**Ver un video antes de decidir:** detén el cursor encima y aparece en la vista previa. Avanza con la barra o salta de 10 en 10 segundos.
 
-![Un video se abre en grande al pasar el cursor](docs/video.gif)
+![Un video en la vista previa](docs/video.gif)
 
 > Teclas: `1`–`9` tema · `⌫` por borrar · `←` `→` grupo · espacio amplía · `⌘Z` deshace · `⇧⌘Z` rehace.
 
-### 3. Chats de WhatsApp
+### 3. Una por una
+
+Decide con las flechas del teclado, para grupos donde hay de todo.
+
+![Una por una](docs/una.gif)
+
+1. Abre un grupo en **Clasificar** y toca **Una por una**.
+2. `→` la manda a la carpeta que se ve en el botón azul. `←` la manda a **Por borrar**.
+3. `↑` elige otra carpeta. La que elijas queda para la siguiente `→`.
+4. `↓` la deja donde está, para decidir después.
+5. También puedes arrastrar la foto, o deslizar dos dedos en el trackpad.
+
+> `⌘Z` regresa a la anterior. Al terminar un grupo sigue el que viene.
+
+### 4. Chats de WhatsApp
 
 Las fotos de tus chats se clasifican igual que las demás.
 
@@ -86,7 +102,7 @@ Las fotos de tus chats se clasifican igual que las demás.
 
 > Al clasificar se mueven las fotos y los videos. El texto y los audios se quedan en la carpeta del chat.
 
-### 4. Subir a OneDrive
+### 5. Subir a OneDrive
 
 Una segunda copia en la nube, directo desde el disco.
 
@@ -99,7 +115,7 @@ Una segunda copia en la nube, directo desde el disco.
 
 > Conviene clasificar primero: si mueves carpetas después de subirlas, se suben otra vez en su lugar nuevo.
 
-### 5. Liberar el iPhone
+### 6. Liberar el iPhone
 
 Con dos copias verificadas, recuperas espacio en el teléfono.
 
@@ -267,7 +283,8 @@ The window is in Spanish; the terminal commands follow your Mac's language.
 
 - **Backup** by year and month, using the date each photo was taken; every file is verified and later runs copy only what is new
 - **Sorting** by moments: one click sends a whole group to `Theme/Year/Event`, and every move can be undone
-- **Video preview** on hover, with sound and seeking
+- **One by one**: decide with the arrow keys or by swiping
+- **Preview** of photos and videos beside the grid, with sound and seeking
 - **WhatsApp chats**: the photos of exported chats are sorted with the rest
 - **OneDrive**: folders go straight from the disk to the cloud
 

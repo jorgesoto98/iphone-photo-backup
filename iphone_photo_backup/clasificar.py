@@ -148,6 +148,7 @@ class Clasificador:
         self._entrada = '' if rel == '.' else rel
         self._lock = threading.RLock()
         self._piezas = {}              # id -> piece, of the open source
+        self._idas = {}                # the ones moved away, in case they come back
         self._fuente = None
         self._claves = None            # path on the disk -> manifest records
         self._minis = OrderedDict()
@@ -423,7 +424,7 @@ class Clasificador:
         for p in piezas:
             if all(a in listos for a in p['archivos']):
                 ids.append(p['id'])
-                self._piezas.pop(p['id'], None)
+                self._idas[p['id']] = self._piezas.pop(p['id'], p)
         return dict(movidas=ids, texto=texto, accion=accion, error=error, temas=self.temas(),
                     **self._para_volver())
 
@@ -535,6 +536,11 @@ class Clasificador:
             hechos, error = self._ejecutar(movs)
             if not error:
                 self._apuntar({sentido: u['id']})
+            de, a = (self._idas, self._piezas) if sentido == 'deshace' else (self._piezas, self._idas)
+            for x, y in hechos:                  # the page can use the piece again without reading the folder
+                i = _id(y if sentido == 'deshace' else x)
+                if i in de:
+                    a[i] = de.pop(i)
             return dict(self._resumen(u), archivos=len(hechos), error=error, ids=[_id(y) for _, y in hechos])
 
     # ---------- trash ----------

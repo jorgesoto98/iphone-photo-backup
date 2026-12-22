@@ -109,9 +109,15 @@ def imagenes():
     foto(guia / 'chats.jpg')
     js("await abrirFuente('Fotos/Fotos iPhone',null,0);await w(2500);tocarTema('Viajes');document.activeElement.blur();await w(300)")
     foto(guia / 'clasificar.jpg')
+    js("cerrarTema();entrarUna();await w(900);decidir('queda',{tema:'Viajes',evento:'Semana Santa'});await C.una.cola;await w(900)")
+    foto(guia / 'una.jpg')
+    js("await unaVuelta(true);await w(300)")
 
 
 CURSOR = '''<svg id="cursor" width="26" height="34" viewBox="0 0 13 17" style="position:fixed;z-index:99;pointer-events:none;left:620px;top:600px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))"><path d="M1 1v12.2l3-2.8 2 4.7 2.2-.9-2-4.6h4.1z" fill="#111" stroke="#fff"/></svg>'''
+
+TECLA = ('<div id="tecla" style="position:fixed;left:344px;top:520px;width:88px;height:72px;display:grid;place-items:center;z-index:99;opacity:0;'
+         'border-radius:14px;background:rgba(17,17,17,.82);color:#fff;font:600 34px -apple-system"></div>')
 
 
 class Animacion:
@@ -180,19 +186,20 @@ def animaciones():
     js("[...document.querySelectorAll('.foto')].find(x=>x.querySelector('.dato')).id='uno'")
     a.ir('#uno')
     a.cuadro(.3)
-    js("document.getElementById('uno').dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));await w(1100);previa.video.pause();irA(1);await w(250);document.querySelector('[data-previa=pausa]').innerHTML=ic('pause')")
+    js("verPrevia(document.getElementById('uno').dataset.id,true);ponerSobre(previa.id);await w(1100);previa.video.pause();irA(1);await w(250);"
+       "document.querySelector('[data-previa=pausa]').innerHTML=ic('pause')")
     a.cuadro(.8)
     for t in range(1, 7):
         js(f"irA({1 + t * .9});await w(110);pintarMandos()")
         a.cuadro(.12)
-    a.ir('.previa input')
+    a.ir('#pv-medio input')
     for t in range(1, 11):
-        js(f"irA({6.4 + t * 1.4});await w(110);pintarMandos();const b=document.querySelector('.previa input').getBoundingClientRect();"
+        js(f"irA({6.4 + t * 1.4});await w(110);pintarMandos();const b=document.querySelector('#pv-medio input').getBoundingClientRect();"
            f"document.getElementById('cursor').style.left=(b.left+b.width*{(6.4 + t * 1.4) / 24})+'px'")
         a.cuadro(.12)
     a.cuadro(1.6)
     a.guardar(docs / 'video.gif')
-    js("cerrarPrevia();document.getElementById('uno').removeAttribute('id');await w(300)")
+    js("document.getElementById('uno').removeAttribute('id');ponerSobre(null);verPrevia(grupo().piezas[0].id);await w(300)")
 
     a = Animacion()                                  # a whole group to its folder, and undo
     a.cuadro(1.4)
@@ -204,6 +211,24 @@ def animaciones():
     a.clic('.par [data-deshacer]', 2200)
     a.cuadro(2.4)
     a.guardar(docs / 'clasificar.gif')
+
+    js("entrarUna();await w(1200);C.una.destino={tema:'Viajes',evento:'Semana Santa'};pintarDestino();pintarLado()")
+    a = Animacion()                                  # one by one, with the arrows
+    js(f"document.getElementById('cursor').remove();document.body.insertAdjacentHTML('beforeend',{TECLA!r})")
+    a.cuadro(1.6)
+    for tecla, que, lado in (('→', 'queda', 1), ('→', 'queda', 1), ('←', 'borrar', -1), ('→', 'queda', 1), ('⌘Z', None, 0)):
+        js(f"const t=document.getElementById('tecla');t.textContent='{tecla}';t.style.opacity=1")
+        a.cuadro(.35)
+        for x in (70, 190, 360) if que else ():
+            js(f"moverCarta({x * lado},0)")
+            a.cuadro(.06)
+        js((f"decidir('{que}')" if que else "await unaVuelta(true)") + ";document.querySelectorAll('.carta.sale').forEach(x=>x.remove());await w(420)")
+        a.cuadro(.25)
+        js("document.getElementById('tecla').style.opacity=0")
+        a.cuadro(.75)
+    a.cuadro(.8)
+    a.guardar(docs / 'una.gif')
+    js("while(C.una.pasos.length)await unaVuelta(true)")
 
 
 def correr():

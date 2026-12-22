@@ -8,9 +8,9 @@ import subprocess
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-IMAGEN = {'clasificar': 'docs/clasificar.gif'}
-EXTRA = {'clasificar': "\n**Ver un video antes de decidir:** pasa el cursor encima. Avanza con la barra o salta de 10 en 10 segundos.\n\n"
-                       "![Un video se abre en grande al pasar el cursor](docs/video.gif)\n"}
+IMAGEN = {'clasificar': 'docs/clasificar.gif', 'una': 'docs/una.gif'}
+EXTRA = {'clasificar': "\n**Ver un video antes de decidir:** detén el cursor encima y aparece en la vista previa. Avanza con la barra o salta de 10 en 10 segundos.\n\n"
+                       "![Un video en la vista previa](docs/video.gif)\n"}
 
 
 def md(texto):

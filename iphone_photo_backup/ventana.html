@@ -342,21 +342,47 @@ input[type=text] { font: inherit; font-size: 13px; flex: 1; min-width: 0; paddin
              background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: 13px; }
 .cla-aviso button { border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; padding: 0; white-space: nowrap; }
 .cla-aviso.mal { background: var(--err-bg); color: var(--err-ink); }
-.previa { position: fixed; z-index: 10; display: flex; flex-direction: column; background: #111; color: #fff; border-radius: 10px; overflow: hidden;
-          box-shadow: 0 12px 40px rgba(0,0,0,.45); }
-.previa .cuadro { position: relative; flex: 1; min-height: 0; border: 0; border-radius: 0; padding: 0; background: #000; }
-.previa .cuadro:hover { background: #000; }
-.previa video { width: 100%; height: 100%; object-fit: contain; display: block; }
-.previa .marca { position: absolute; left: 12px; top: 12px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
-                 background: rgba(0,0,0,.35); border: 2px solid #fff; color: transparent; }
-.previa .marca svg.i { width: 16px; height: 16px; stroke-width: 3; }
-.previa .cuadro[aria-pressed="true"] .marca { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.previa .mandos { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 10px; font-size: 12px; }
-.previa .mandos button { display: grid; place-items: center; background: none; border: 0; color: #fff; height: 34px; min-width: 34px; padding: 0 6px; font-size: 12px; }
-.previa .mandos button:hover { background: #333336; }
-.previa .mandos input { flex: 1; min-width: 40px; margin: 0 8px; height: 34px; background: none; -webkit-appearance: none; appearance: none; }
-.previa .mandos input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #fff var(--visto, 0%), #5a5a60 var(--visto, 0%)); }
-.previa .mandos input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #fff; }
+.cla-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 44%, 780px); }
+.cla-cuerpo .cla-grid { padding-right: 16px; }
+.cla-previa { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 16px 20px 16px 4px; gap: 10px; }
+.medio { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #111; color: #fff; border-radius: 10px; overflow: hidden; }
+.medio .lienzo { flex: 1; min-height: 0; position: relative; }
+.medio img, .medio video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; -webkit-user-drag: none; }
+.medio .sin-vista { position: absolute; inset: 0; display: grid; place-content: center; font-size: 12px; padding: 16px; text-align: center; overflow-wrap: anywhere; }
+.pv-pie { display: flex; align-items: center; gap: 8px; }
+.pv-pie .txt { flex: 1; min-width: 0; font-size: 12px; color: var(--ink-2); }
+.pv-pie .txt div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-pie .txt div:first-child { color: var(--ink); font-size: 13px; font-weight: 600; }
+.pv-pie button { padding: 5px 10px; font-size: 13px; display: inline-flex; align-items: center; }
+.pv-pie button svg.i { width: 16px; height: 16px; }
+.foto.vista { box-shadow: 0 0 0 3px var(--ink-3); }
+.modo-vista { display: inline-flex; background: var(--track); border-radius: 8px; padding: 2px; }
+.modo-vista button { border: 0; background: none; padding: 4px 10px; font-size: 13px; border-radius: 6px; white-space: nowrap; }
+.modo-vista button[aria-pressed="true"] { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+.cla-tit .modo-vista + select { margin-left: 0; }
+/* one by one */
+.una-zona { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; }
+.carta { position: absolute; inset: 18px 24px 6px; display: flex; cursor: grab; transition: transform .18s ease-out, opacity .18s ease-out; }
+.carta.suelta { transition: none; cursor: grabbing; }
+.carta.sale { opacity: 0; z-index: 2; pointer-events: none; }
+.carta .medio { border-radius: 12px; }
+.sello { position: absolute; top: 22px; padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 18px; color: #fff; opacity: 0; pointer-events: none; max-width: 70%; }
+.sello.borrar { right: 22px; background: #b3261e; }
+.sello.queda { left: 22px; background: #2a6fdb; }
+.sello.despues { left: 50%; transform: translateX(-50%); background: #48484d; }
+.una-pie { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); gap: 8px; padding: 10px 24px 16px; }
+.una-pie button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; white-space: nowrap; padding: 9px 14px; }
+.una-pie button span { overflow: hidden; text-overflow: ellipsis; }
+.una-pie .primario kbd { color: inherit; border-color: currentColor; }
+.una-pie .borrar { color: var(--err-ink); }
+.cla.una ~ #cla-aviso-caja .cla-aviso { bottom: 84px; }
+@media (prefers-reduced-motion: reduce) { .carta { transition: none; } }
+.medio .mandos { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 10px; font-size: 12px; }
+.medio .mandos button { display: grid; place-items: center; background: none; border: 0; color: #fff; height: 34px; min-width: 34px; padding: 0 6px; font-size: 12px; }
+.medio .mandos button:hover { background: #333336; }
+.medio .mandos input { flex: 1; min-width: 40px; margin: 0 8px; height: 34px; background: none; -webkit-appearance: none; appearance: none; }
+.medio .mandos input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #fff var(--visto, 0%), #5a5a60 var(--visto, 0%)); }
+.medio .mandos input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #fff; }
 .visor { position: fixed; inset: 0; z-index: 20; background: #111; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .visor header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; font-size: 13px; }
 .visor header span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -401,6 +427,7 @@ button.peligro:hover { background: var(--err-ink); filter: brightness(1.1); }
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5Z"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 3.5 3 3-2.5L20 17"/></symbol>
   <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
@@ -958,7 +985,7 @@ async function cargarFuentes() {
   pintarFuentes();
 }
 function pintarFuentes() {
-  cerrarPrevia();
+  quitarMedio();
   const d = C.datos;
   let h = `<div class="cla-lista"><button class="liga" onclick="volver()">‹ Respaldos</button><div class="cla-tit"><div><h1>Clasificar</h1></div>${d ? historiaHTML() : ''}</div>
     <p class="lead">Elige una carpeta, revisa sus grupos y mándalos a un tema. Queda como Tema › Año › Evento.</p>`;
@@ -1006,18 +1033,26 @@ async function abrirFuente(id, modo, indice, callado) {
   c.cargando = false;
   if (r.error) { if (!callado) avisar(r.error, true); return cargarFuentes(); }
   Object.assign(c, { vista: 'revisar', fuente: r.fuente, modo: r.modo, modos: r.modos, grupos: r.grupos, temas: ordenarTemas(r.temas, r.fuente.tema),
-    deshacer: r.deshacer, rehacer: r.rehacer, pregunta: false, gi: Math.min(indice || 0, Math.max(0, r.grupos.length - 1)), sel: new Set(), ancla: null, abierto: null, nueva: false });
+    deshacer: r.deshacer, rehacer: r.rehacer, pregunta: false, gi: Math.min(indice || 0, Math.max(0, r.grupos.length - 1)), sel: new Set(), ancla: null, abierto: null, nueva: false, fijas: null, sobre: null, una: null });
   pintarRevisar();
 }
 function ordenarTemas(temas, sugerido) {
   return sugerido ? [...temas.filter(t => t.nombre === sugerido), ...temas.filter(t => t.nombre !== sugerido)] : temas;
 }
-const grupo = () => C.grupos[C.gi];
-// what the keys and the side panel act on: the chosen ones, the video being watched, or the whole group
-const objetivo = () => C.sel.size ? grupo().piezas.filter(p => C.sel.has(p.id)) : previa ? grupo().piezas.filter(p => p.id === previa.id) : grupo().piezas;
+const grupo = () => C.una ? C.una.vista : C.grupos[C.gi];
+// what the keys and the side panel act on: what was there when a theme was opened, the chosen ones,
+// the one under the pointer, or the whole group
+const objetivo = () => {
+  const ps = grupo().piezas, de = C.una ? null : C.fijas || (C.sel.size ? C.sel : C.sobre ? new Set([C.sobre]) : null);
+  const xs = de ? ps.filter(p => de.has(p.id)) : ps;
+  return xs.length ? xs : ps;
+};
+const cerrarTema = () => { C.abierto = null; C.nueva = false; C.fijas = null; };
+const modoVista = (una) => C.fuente.seccion === PAPELERA ? '' : `<div class="modo-vista" role="group" aria-label="Forma de revisar">
+  <button id="una-salir" aria-pressed="${!una}">Cuadrícula</button><button id="una-entrar" aria-pressed="${una}">Una por una</button></div>`;
 
 function pintarRevisar() {
-  cerrarPrevia();
+  quitarMedio();
   const g = grupo(), papelera = C.fuente.seccion === PAPELERA;
   const volverA = `<button class="liga" id="cla-volver">‹ Clasificar</button>`;
   if (!g) {
@@ -1029,28 +1064,37 @@ function pintarRevisar() {
   const videos = g.piezas.filter(p => p.v).length, bytes = g.piezas.reduce((a, p) => a + p.b, 0);
   document.getElementById('pantalla').innerHTML = `<div class="cla"><section class="cla-centro">
     <div class="cla-cab">${volverA}
-      <div class="cla-tit"><div><h1>${esc(g.titulo)}</h1><div class="s num">${esc(C.fuente.nombre)} · ${fotosVideos(g.piezas.length - videos, videos)} · ${tam(bytes)}</div></div>
+      <div class="cla-tit"><div><h1>${esc(g.titulo)}</h1><div class="s num">${esc(C.fuente.nombre)} · ${fotosVideos(g.piezas.length - videos, videos)} · ${tam(bytes)}</div></div>${modoVista(false)}
         <select id="cla-modo" aria-label="Agrupar">${C.modos.map(m => `<option value="${m}" ${m === C.modo ? 'selected' : ''}>${MODOS[m]}</option>`).join('')}</select>
         <div class="cla-paso"><button id="cla-ant" aria-label="Grupo anterior" ${C.gi ? '' : 'disabled'}>‹</button><span class="num">${fmt(C.gi + 1)} de ${fmt(C.grupos.length)}</span>
           <button id="cla-sig" aria-label="Grupo siguiente" ${C.gi < C.grupos.length - 1 ? '' : 'disabled'}>›</button></div></div>
       <div class="cla-sel" id="cla-sel"></div></div>
-    <div class="cla-grid" id="cla-grid">${g.piezas.map(p => `<button class="foto" data-id="${p.id}" aria-pressed="false" aria-label="${esc(p.n)}" title="${esc(p.n)}">
+    <div class="cla-cuerpo"><div class="cla-grid" id="cla-grid">${g.piezas.map(p => `<button class="foto" data-id="${p.id}" aria-pressed="false" aria-label="${esc(p.n)}" title="${esc(p.n)}">
       <span class="marca">${ic('check')}</span>${p.v ? `<span class="dato num">${ic('film')}${tam(p.b)}</span>` : ''}</button>`).join('')}</div>
+      <aside class="cla-previa" id="cla-previa" aria-label="Vista previa"></aside></div>
     </section><aside class="cla-lado" id="cla-lado"></aside></div>${avisoHTML()}`;
   observar();
   pintarSeleccion();
+  verPrevia(g.piezas[0].id);
 }
 function pintarSeleccion() {
   const n = C.sel.size, total = grupo().piezas.length;
   document.querySelectorAll('.foto').forEach(f => f.setAttribute('aria-pressed', C.sel.has(f.dataset.id)));
   document.getElementById('cla-sel').innerHTML = n
     ? `<b class="num">${fmt(n)} de ${fmt(total)} elegidas</b><button class="liga" id="cla-todas">Elegir todas</button><button class="liga" id="cla-ninguna">Quitar selección</button>`
-    : `<span class="muted">Se mueve todo el grupo; haz clic para elegir solo algunas. Doble clic amplía.</span>`;
+    : `<span class="muted">${C.sobre ? 'Las teclas mueven solo la que está bajo el cursor.' : 'Se mueve todo el grupo; haz clic para elegir solo algunas.'}</span>`;
+  const b = document.getElementById('pv-elegir');
+  if (b && previa) b.textContent = C.sel.has(previa.id) ? 'Quitar' : 'Elegir';
   pintarLado();
 }
 /* undo and redo: always say what; ask first when it was done somewhere else */
 const queFue = d => d.accion === 'regresar' ? `${fmt(d.piezas)} de regreso en su carpeta` : `${fmt(d.piezas)} a ${d.texto}`;
 function historiaHTML() {
+  if (C.una) {
+    const { pasos, vueltas } = C.una, u = pasos[pasos.length - 1];
+    return `<div class="historia"><div class="par"><button class="deshacer" data-deshacer ${u ? 'title="⌘Z"' : 'disabled'}>${ic('back')}Deshacer</button>
+      <button class="deshacer rehacer" data-rehacer ${vueltas.length ? 'title="⇧⌘Z"' : 'disabled'}>${ic('back')}Rehacer</button></div>${u ? `<p>Última: ${esc(u.texto)}</p>` : ''}</div>`;
+  }
   const d = C.deshacer, r = C.rehacer;
   if (C.pregunta && d) return `<div class="historia" role="alertdialog" aria-labelledby="cla-preg"><b id="cla-preg">¿Deshacer este cambio?</b>
     <p>${esc(queFue(d))}, ${fechaCorta(d.at)}. Regresan a «${esc(d.de)}».</p>
@@ -1061,13 +1105,13 @@ function historiaHTML() {
 }
 function pintarLado() {
   const g = grupo(), n = objetivo().length, papelera = C.fuente.seccion === PAPELERA;
-  const foco = document.activeElement && document.activeElement.id;
-  let h = `<div class="cla-lado-cab"><h2 class="num">Mover ${fmt(n)} a</h2></div>${historiaHTML()}<div class="cla-temas">`;
+  const activo = document.activeElement, foco = activo && activo.id, escrito = activo && activo.matches('#cla-evento, #cla-tema') ? activo.value : null;
+  let h = `<div class="cla-lado-cab"><h2 class="num">${C.una ? 'Esta va a' : `Mover ${fmt(n)} a`}</h2></div>${historiaHTML()}<div class="cla-temas">`;
   if (papelera) h += `<button class="tema" id="cla-regresar">${ic('back')}<span class="n">Regresar a su carpeta</span></button>`;
   C.temas.forEach((t, i) => {
     const abierto = C.abierto === t.nombre;
     h += `<button class="tema ${abierto ? 'abierto' : ''}" data-tema="${esc(t.nombre)}" ${pideEvento(t) ? `aria-expanded="${abierto}"` : ''}>${ic('folder')}<span class="n">${esc(t.nombre)}</span>
-      ${t.nombre === C.fuente.tema ? '<span class="nota">sugerida</span>' : ''}${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
+      ${t.nombre === C.fuente.tema && !C.una ? '<span class="nota">sugerida</span>' : ''}${C.una && C.una.destino && C.una.destino.tema === t.nombre ? '<kbd>→</kbd>' : ''}${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
     if (abierto) {
       const suyos = t.eventos[g.anio] || [], anios = new Set(objetivo().map(p => p.f.slice(0, 4)));
       h += `<div class="eventos" role="group" aria-label="¿En qué parte de ${esc(t.nombre)}?"><p class="pregunta">¿En qué parte de ${esc(t.nombre)}?</p>
@@ -1081,11 +1125,15 @@ function pintarLado() {
       <div style="display:flex;gap:6px"><input type="text" id="cla-tema" maxlength="80"><button class="chico">Mover</button></div></div></form></div>`
     : `<button class="tema" id="cla-nuevo">${ic('plus')}<span class="n">Tema nuevo</span></button>`;
   h += `</div>`;
-  if (!papelera) h += `<div class="cla-pie"><button class="tema borrar" id="cla-borrar">${ic('trash')}<span class="n num">Por borrar (${fmt(n)})</span><kbd class="g">⌫</kbd></button></div>`;
+  if (!papelera) h += `<div class="cla-pie"><button class="tema borrar" id="cla-borrar">${ic('trash')}<span class="n num">Por borrar${C.una ? '' : ` (${fmt(n)})`}</span><kbd class="g">${C.una ? '←' : '⌫'}</kbd></button></div>`;
   const lado = document.getElementById('cla-lado'), y = (lado.querySelector('.cla-temas') || {}).scrollTop || 0;
   lado.innerHTML = h;
   lado.querySelector('.cla-temas').scrollTop = y;
-  if (foco && lado.querySelector('#' + CSS.escape(foco))) document.getElementById(foco).focus();
+  if (foco && lado.querySelector('#' + CSS.escape(foco))) {
+    const campo = document.getElementById(foco);
+    campo.focus();
+    if (escrito !== null) campo.value = escrito;
+  }
 }
 const pideEvento = (t) => t.usa_eventos || !!grupo().evento;
 
@@ -1113,64 +1161,76 @@ async function surtir() {
         const f = document.querySelector(`.foto[data-id="${id}"]`);
         if (!f || f.dataset.lista) continue;
         f.dataset.lista = '1';
+        if (r[id]) minis.set(id, r[id]);
         f.insertAdjacentHTML('afterbegin', r[id] ? `<img src="${r[id]}" alt="">` : `<span class="sin-vista">${ic('alert')}${esc(f.title)}</span>`);
       }
     }).catch(console.error).finally(() => { pidiendo--; surtir(); });
   }
 }
 
-/* videos: a large player with sound opens over the thumbnail while the pointer is on it */
+/* what is being looked at: in the preview beside the grid, or as the card of «una por una» */
 const TOCABLE = /\.(mov|mp4|m4v)$/i;
 const urlVideo = (p) => p.v && TOCABLE.test(p.n) && E.clasificar.videos ? E.clasificar.videos + p.id : null;
 const reloj = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
   return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
-let previa = null, relojPrevia = null, enSilencio = false;
-function cerrarPrevia() {
-  clearTimeout(relojPrevia);
-  if (!previa) return;
-  const { caja, video } = previa;
-  previa = null;
-  video.pause(); video.removeAttribute('src'); video.load();       // also closes the file
-  caja.remove();
-  if (C && C.vista === 'revisar' && grupo() && document.getElementById('cla-lado')) pintarLado();
+const minis = new Map(), grandes = new Map();        // drawings already asked for
+function grande(id) {
+  if (!grandes.has(id)) {
+    grandes.set(id, api().cla_vista(id));
+    if (grandes.size > 24) grandes.delete(grandes.keys().next().value);
+  }
+  return grandes.get(id);
 }
-function abrirPrevia(f) {
-  cerrarPrevia();
-  const p = grupo() && grupo().piezas.find(x => x.id === f.dataset.id), url = p && urlVideo(p);
-  if (!url || !f.isConnected) return;
-  const mini = f.querySelector('img'), caja = document.createElement('div');
-  caja.className = 'previa'; caja.id = 'previa';
-  caja.innerHTML = `<button class="cuadro" data-previa="elegir" aria-label="Elegir ${esc(p.n)}"><video playsinline loop preload="auto"></video><span class="marca">${ic('check')}</span></button>
+let previa = null, enSilencio = false;
+function quitarMedio() {
+  if (!previa) return;
+  const { video } = previa;
+  previa = null;
+  if (video) { video.pause(); video.removeAttribute('src'); video.load(); }       // also closes the file
+}
+function ponerMedio(caja, p, suena) {
+  quitarMedio();
+  const url = urlVideo(p), mini = minis.get(p.id), foto = src => `<img src="${src}" alt="${esc(p.n)}" draggable="false">`;
+  caja.innerHTML = url ? `<div class="lienzo"><video playsinline preload="auto"></video></div>
     <div class="mandos"><button data-previa="pausa" aria-label="Pausar"></button><button data-previa="-10" aria-label="Retroceder 10 segundos">−10</button><button data-previa="10" aria-label="Avanzar 10 segundos">+10</button>
-      <input type="range" min="0" max="1" step="any" value="0" aria-label="Avance del video"><span class="num" data-hora>0:00</span><button data-previa="sonido"></button></div>`;
+      <input type="range" min="0" max="1" step="any" value="0" aria-label="Avance del video"><span class="num" data-hora>0:00</span><button data-previa="sonido"></button></div>`
+    : `<div class="lienzo">${mini ? foto(mini) : ''}</div>${p.v ? '<div class="mandos"><button data-previa="fuera">Reproducir en otra ventana</button></div>' : ''}`;
   const video = caja.querySelector('video'), barra = caja.querySelector('input');
-  document.body.append(caja);
-  previa = { id: p.id, f, caja, video, barra, arrastra: false };
-  acomodarPrevia(mini && mini.naturalWidth ? mini.naturalWidth / mini.naturalHeight : 16 / 9);
-  if (mini) video.poster = mini.src;
-  const mia = () => previa && previa.video === video;
-  video.addEventListener('loadedmetadata', () => { if (mia() && video.videoWidth) acomodarPrevia(video.videoWidth / video.videoHeight); });
-  video.addEventListener('timeupdate', () => { if (mia()) pintarMandos(); });
-  for (const e of ['play', 'pause', 'volumechange', 'durationchange']) video.addEventListener(e, () => { if (mia()) pintarMandos(); });
-  video.addEventListener('error', () => { if (mia()) cerrarPrevia(); });
-  barra.addEventListener('pointerdown', () => { previa.arrastra = true; });
-  barra.addEventListener('input', () => { irA(+barra.value * (video.duration || 0)); pintarMandos(); });
-  barra.addEventListener('change', () => { if (mia()) { previa.arrastra = false; barra.blur(); } });
+  const mia = previa = { id: p.id, caja, video, barra, arrastra: false }, sigue = () => previa === mia;
+  if (!video) {
+    grande(p.id).then(src => {
+      if (sigue()) caja.querySelector('.lienzo').innerHTML = src || mini ? foto(src || mini) : `<div class="sin-vista">${esc(p.n)} se abre desde Finder.</div>`;
+    });
+    return;
+  }
+  if (mini) video.poster = mini;
+  video.addEventListener('timeupdate', () => { if (sigue()) pintarMandos(); });
+  for (const e of ['play', 'pause', 'ended', 'volumechange', 'durationchange']) video.addEventListener(e, () => { if (sigue()) pintarMandos(); });
+  barra.addEventListener('pointerdown', () => { mia.arrastra = true; });
+  barra.addEventListener('input', () => { if (sigue()) { irA(+barra.value * (video.duration || 0)); pintarMandos(); } });
+  barra.addEventListener('change', () => { mia.arrastra = false; barra.blur(); });
   video.muted = enSilencio;
   video.src = url;
-  video.play().catch(() => { if (mia() && !video.muted) { video.muted = true; video.play().catch(() => {}); } });
+  if (suena) video.play().catch(() => { if (sigue() && !video.muted) { video.muted = true; video.play().catch(() => {}); } });
   pintarMandos();
-  pintarLado();
 }
-function acomodarPrevia(prop) {
-  // as large as the grid column allows, over its thumbnail, whole inside the window
-  const col = document.querySelector('.cla-centro').getBoundingClientRect(), m = previa.f.getBoundingClientRect(), mandos = 48;
-  let ancho = Math.min(720, col.width - 32), alto = ancho / prop;
-  const altoMax = innerHeight - 32 - mandos;
-  if (alto > altoMax) { alto = altoMax; ancho = Math.max(320, alto * prop); }
-  const x = Math.min(Math.max(m.left + m.width / 2 - ancho / 2, col.left + 16), col.right - 16 - ancho);
-  const y = Math.min(Math.max(m.top + m.height / 2 - alto / 2, 16), innerHeight - 16 - alto - mandos);
-  Object.assign(previa.caja.style, { left: x + 'px', top: y + 'px', width: ancho + 'px', height: alto + mandos + 'px' });
+const fechaLarga = (p) => new Date(p.f).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+function verPrevia(id, suena) {
+  const lado = document.getElementById('cla-previa'), p = lado && grupo().piezas.find(x => x.id === id);
+  if (!p) return;
+  if (!lado.firstChild) lado.innerHTML = `<div class="medio" id="pv-medio"></div><div class="pv-pie"><div class="txt" id="pv-txt"></div>
+    <button id="pv-elegir"></button><button id="pv-grande">Ampliar</button>${C.fuente.seccion === PAPELERA ? '' : `<button id="pv-borrar" class="borrar" title="Mandar solo esta a Por borrar" aria-label="Mandar solo esta a Por borrar">${ic('trash')}</button>`}</div>`;
+  ponerMedio(document.getElementById('pv-medio'), p, suena);
+  document.getElementById('pv-txt').innerHTML = `<div title="${esc(p.n)}">${esc(p.n)}</div><div class="num">${fechaLarga(p)} · ${tam(p.b)}</div>`;
+  document.getElementById('pv-elegir').textContent = C.sel.has(id) ? 'Quitar' : 'Elegir';
+  document.querySelectorAll('.foto.vista').forEach(f => f.classList.remove('vista'));
+  const f = document.querySelector(`.foto[data-id="${id}"]`);
+  if (f) f.classList.add('vista');
+}
+function ponerSobre(id) {
+  if (C.sobre === id) return;
+  C.sobre = id;
+  if (!C.fijas && !C.sel.size) pintarSeleccion();
 }
 function pintarMandos() {
   const { caja, video, barra, arrastra } = previa, d = isFinite(video.duration) ? video.duration : 0;
@@ -1180,7 +1240,6 @@ function pintarMandos() {
   const poner = (b, icono, texto) => { if (b.dataset.icono !== icono) { b.dataset.icono = icono; b.innerHTML = ic(icono); b.setAttribute('aria-label', texto); b.title = texto; } };
   poner(caja.querySelector('[data-previa="pausa"]'), video.paused ? 'play' : 'pause', video.paused ? 'Reproducir' : 'Pausar');
   poner(caja.querySelector('[data-previa="sonido"]'), video.muted ? 'mute' : 'sound', video.muted ? 'Activar sonido' : 'Silenciar');
-  caja.querySelector('.cuadro').setAttribute('aria-pressed', C.sel.has(previa.id));
 }
 function irA(t) {
   const v = previa.video, d = v.duration || 0;
@@ -1188,34 +1247,206 @@ function irA(t) {
   if (v.fastSeek && previa.arrastra) v.fastSeek(t); else v.currentTime = t;
 }
 function mandoPrevia(que) {
+  if (que === 'fuera') return api().cla_reproducir(previa.id);
   const v = previa.video;
-  if (que === 'elegir') elegir(previa.id);
-  else if (que === 'pausa') { if (v.paused) v.play().catch(() => {}); else v.pause(); }
+  if (!v) return;
+  if (que === 'pausa') { if (v.paused) v.play().catch(() => {}); else v.pause(); }
   else if (que === 'sonido') { enSilencio = v.muted = !v.muted; }
   else irA(v.currentTime + Number(que));
-  if (previa) pintarMandos();
+  pintarMandos();
 }
-document.addEventListener('mouseover', (ev) => {
-  if (!C || C.vista !== 'revisar' || visor) return;
-  if (ev.target.closest('.previa') || (previa && previa.arrastra)) return clearTimeout(relojPrevia);
-  const f = ev.target.closest('.foto');
-  if (previa && f === previa.f) return;
-  clearTimeout(relojPrevia);
-  if (previa) cerrarPrevia();
-  if (f) relojPrevia = setTimeout(() => abrirPrevia(f), 300);
+// the preview follows the pointer once it settles on a photo; crossing the grid leaves it as it is
+let intento = null, raton = [0, 0];
+const olvidarIntento = () => { if (intento) clearTimeout(intento.t); intento = null; };
+document.addEventListener('mousemove', (ev) => {
+  raton = [ev.clientX, ev.clientY];
+  if (!C || C.vista !== 'revisar' || C.una || visor || !C.grupos[C.gi] || (previa && previa.arrastra)) return;
+  const f = ev.target.closest('.foto'), id = f && f.dataset.id;
+  if (!f || (previa && previa.id === id)) {
+    olvidarIntento();
+    if (f || ev.target.closest('.cla-previa')) return ponerSobre(previa && previa.id);
+    if (!ev.target.closest('.cla-grid')) ponerSobre(null);
+    return;
+  }
+  if (intento && intento.id === id && Math.hypot(ev.clientX - intento.x, ev.clientY - intento.y) < 8) return;
+  olvidarIntento();
+  intento = { id, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { intento = null; if (C && !C.una && f.isConnected) { verPrevia(id, true); ponerSobre(id); } }, 130) };
 });
+document.documentElement.addEventListener('mouseleave', () => { olvidarIntento(); if (C && C.vista === 'revisar' && !C.una && C.grupos[C.gi]) ponerSobre(null); });
 document.addEventListener('pointerup', () => { if (previa) previa.arrastra = false; });
-document.addEventListener('scroll', () => { if (previa) cerrarPrevia(); else clearTimeout(relojPrevia); }, true);
-document.documentElement.addEventListener('mouseleave', () => { if (!previa || !previa.arrastra) cerrarPrevia(); });
-window.addEventListener('blur', cerrarPrevia);
+window.addEventListener('blur', () => { if (previa && previa.video) previa.video.pause(); });
+
+/* one by one: ← to the trash, → to the folder shown, ↑ another folder, ↓ later */
+const destinoTxt = (d, p) => d ? `${d.tema} › ${p.f.slice(0, 4)}${d.evento ? ' › ' + d.evento : ''}` : 'Se queda aquí';
+function entrarUna() {
+  if (ocupado || C.una || !grupo()) return;
+  const desde = C.sel.size ? grupo().piezas.findIndex(p => C.sel.has(p.id)) : 0;
+  const lista = C.grupos.slice(C.gi).flatMap((g, k) => g.piezas.map((p, n) => ({ p, g, n, gi: C.gi + k }))).slice(Math.max(0, desde));
+  olvidarIntento(); cerrarTema(); avisar('');
+  C.una = { lista, i: 0, pasos: [], vueltas: [], cola: Promise.resolve(), vista: null, total: C.grupos.length,
+            destino: C.ultimo || (C.fuente.tema && C.temas.some(t => t.nombre === C.fuente.tema) ? { tema: C.fuente.tema, evento: null } : null) };
+  quitarMedio();
+  document.getElementById('pantalla').innerHTML = '';
+  pintarUna();
+}
+async function salirUna() {
+  const u = C.una, it = u.lista[Math.min(u.i, u.lista.length - 1)];
+  quitarMedio();
+  await u.cola;
+  await abrirFuente(C.fuente.id, C.modo, 0, true);
+  const i = C.vista === 'revisar' ? C.grupos.findIndex(g => g.piezas.some(p => p.id === it.p.id)) : -1;
+  if (i > 0) { C.gi = i; pintarRevisar(); }
+}
+function pintarUna(hacia) {
+  const u = C.una, it = u.lista[u.i];
+  if (!it) return finUna();
+  u.vista = { piezas: [it.p], anio: it.p.f.slice(0, 4), evento: it.g.evento, titulo: it.g.titulo };
+  if (!document.getElementById('una-zona')) document.getElementById('pantalla').innerHTML = `<div class="cla una"><section class="cla-centro">
+      <div class="cla-cab"><button class="liga" id="cla-volver">‹ Clasificar</button><div class="cla-tit"><div><h1 id="una-tit"></h1><div class="s num" id="una-sub"></div></div>${modoVista(true)}</div></div>
+      <div class="una-zona" id="una-zona"></div><div class="una-pie" id="una-pie"></div></section><aside class="cla-lado" id="cla-lado"></aside></div>${avisoHTML()}`;
+  document.getElementById('una-tit').textContent = it.g.titulo;
+  document.getElementById('una-sub').textContent = `${fmt(it.n + 1)} de ${fmt(it.g.piezas.length)} · grupo ${fmt(it.gi + 1)} de ${fmt(u.total)} · ${fechaLarga(it.p)} · ${tam(it.p.b)}`;
+  const zona = document.getElementById('una-zona'), vieja = zona.querySelector('.carta:not(.sale)'), carta = document.createElement('div');
+  quitarMedio();
+  carta.className = 'carta'; carta.id = 'carta';
+  carta.innerHTML = '<div class="medio"></div><span class="sello borrar">Por borrar</span><span class="sello queda"></span><span class="sello despues">Después</span>';
+  zona.prepend(carta);
+  if (vieja) {
+    vieja.removeAttribute('id');
+    if (hacia && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      vieja.classList.remove('suelta'); vieja.classList.add('sale');
+      vieja.style.transform = { izq: 'translateX(-70%) rotate(-7deg)', der: 'translateX(70%) rotate(7deg)', abajo: 'translateY(60%)' }[hacia];
+      setTimeout(() => vieja.remove(), 200);
+    } else vieja.remove();
+  }
+  ponerMedio(carta.querySelector('.medio'), it.p, true);
+  for (const x of u.lista.slice(u.i + 1, u.i + 4)) if (!urlVideo(x.p)) grande(x.p.id);
+  pintarDestino();
+  pintarLado();
+}
+function pintarDestino() {
+  const u = C.una, p = u.lista[u.i].p, txt = destinoTxt(u.destino, p);
+  document.querySelector('#carta .queda').textContent = txt;
+  document.getElementById('una-pie').innerHTML = `<button data-una="borrar" class="borrar"><kbd>←</kbd><span>Por borrar</span></button>
+    <button data-una="despues"><kbd>↓</kbd><span>Después</span></button><button data-una="carpeta"><kbd>↑</kbd><span>Otra carpeta</span></button>
+    <button data-una="queda" class="primario" title="${esc(txt)}"><kbd>→</kbd><span>${esc(txt)}</span></button>`;
+}
+function decidir(que, destino) {
+  const u = C.una, it = u && u.lista[u.i];
+  if (!it || u.ocupada) return;
+  if (destino) u.destino = C.ultimo = destino;
+  if (que === 'queda' && !u.destino) que = 'despues';
+  const d = u.destino, p = it.p, paso = { que, i: u.i, texto: que === 'borrar' ? 'a Por borrar' : que === 'queda' ? `a ${destinoTxt(d, p)}` : 'se quedó donde estaba' };
+  cerrarTema();
+  document.activeElement.blur();
+  u.pasos.push(paso); u.vueltas = []; u.i++;
+  pintarUna({ borrar: 'izq', queda: 'der', despues: 'abajo' }[que]);
+  if (que === 'despues') return;
+  C.mias = (C.mias || 0) + 1;
+  u.cola = u.cola.then(async () => {                    // the disk catches up behind, in order
+    if (u.falla) return;
+    const r = await (que === 'borrar' ? api().cla_borrar([p.id]) : api().cla_mover([p.id], d.tema, d.evento || null)).catch(e => ({ error: String(e) }));
+    if (/^Ya están/.test(r.error || '')) { paso.que = 'despues'; paso.texto = 'ya estaba en esa carpeta'; C.mias--; return; }
+    if (r.error) { u.falla = { paso, error: r.error }; return; }
+    C.deshacer = r.deshacer; C.rehacer = r.rehacer; C.temas = ordenarTemas(r.temas, C.fuente.tema);
+    if (C.una === u && u.lista[u.i] && !C.abierto && !C.nueva) pintarLado();
+  }).then(() => {
+    if (!u.falla || u.falla.paso !== paso) return;
+    const { error } = u.falla;                           // back to the one that could not be moved
+    const caen = u.pasos.splice(u.pasos.indexOf(paso));
+    C.mias = Math.max(0, C.mias - caen.filter(x => x.que !== 'despues').length);
+    u.i = paso.i; u.cola = u.cola.then(() => { u.falla = null; });
+    if (C.una === u) { pintarUna(); avisar(error, true); }
+  });
+}
+async function unaVuelta(atras) {
+  const u = C.una;
+  if (u.ocupada) return;
+  u.ocupada = true;
+  try {
+    await u.cola;
+    const de = atras ? u.pasos : u.vueltas, paso = de[de.length - 1];
+    if (!paso) return;
+    if (paso.que !== 'despues') {
+      const r = await (atras ? api().cla_deshacer() : api().cla_rehacer());
+      if (r.error) return avisar(r.error, true);
+      C.mias = Math.max(0, (C.mias || 0) + (atras ? -1 : 1));
+    }
+    de.pop();
+    (atras ? u.vueltas : u.pasos).push(paso);
+    u.i = paso.i + (atras ? 0 : 1);
+    cerrarTema();
+    pintarUna();
+  } finally { u.ocupada = false; }
+}
+async function finUna() {
+  const u = C.una, n = q => u.pasos.filter(p => p.que === q).length;
+  quitarMedio();
+  await u.cola;
+  if (C.una !== u || u.lista[u.i]) return;
+  document.getElementById('pantalla').innerHTML = `<div class="cla-lista"><button class="liga" id="cla-volver">‹ Clasificar</button><div class="cierre"><div class="sello">${ic('check')}</div><div>
+      <h1>${esc(C.fuente.nombre)}</h1><p class="lead">Llegaste al final: ${fmt(n('queda'))} a su carpeta, ${fmt(n('borrar'))} a Por borrar y ${fmt(n('despues'))} para después.</p></div></div>${historiaHTML()}
+      <div class="acciones">${n('despues') ? '<button id="una-salir">Ver las que quedan</button>' : ''}<button class="primario" id="cla-seguir">Elegir otra carpeta</button></div></div>${avisoHTML()}`;
+}
+function irATemas() {
+  const b = document.querySelector('.cla-temas .tema');
+  if (b) b.focus();
+}
+// dragging the card, with the mouse or with two fingers on the trackpad
+let jalon = null, rueda = { x: 0, t: null, espera: false, ultimo: 0, desde: 0 };
+function moverCarta(x, y) {
+  const c = document.getElementById('carta');
+  if (!c) return;
+  c.classList.add('suelta');
+  c.style.transform = `translate(${x}px, ${y}px) rotate(${x / 60}deg)`;
+  const ver = (q, v) => { c.querySelector(q).style.opacity = Math.min(1, Math.max(0, v / 110)); }, lado = Math.abs(x) >= Math.abs(y);
+  ver('.sello.borrar', lado ? -x : 0); ver('.sello.queda', lado ? x : 0); ver('.sello.despues', lado ? 0 : y);
+}
+function soltarCarta(x, y) {
+  if (Math.abs(x) >= Math.abs(y) && Math.abs(x) > 110) return decidir(x < 0 ? 'borrar' : 'queda');
+  if (y > 110) return decidir('despues');
+  const c = document.getElementById('carta');
+  if (c) { c.classList.remove('suelta'); c.style.transform = ''; c.querySelectorAll('.sello').forEach(s => { s.style.opacity = 0; }); }
+  if (y < -110) irATemas();
+}
+document.addEventListener('pointerdown', (ev) => {
+  if (!C || !C.una || ev.button || !ev.target.closest('#carta') || ev.target.closest('.mandos')) return;
+  jalon = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+});
+document.addEventListener('pointermove', (ev) => { if (jalon && ev.pointerId === jalon.id) moverCarta(ev.clientX - jalon.x, ev.clientY - jalon.y); });
+document.addEventListener('pointerup', (ev) => {
+  if (!jalon) return;
+  const x = ev.clientX - jalon.x, y = ev.clientY - jalon.y;
+  jalon = null;
+  soltarCarta(x, y);
+  if (Math.hypot(x, y) < 5 && previa && previa.video) mandoPrevia('pausa');
+});
+document.addEventListener('pointercancel', () => { if (jalon) { jalon = null; soltarCarta(0, 0); } });
+document.addEventListener('wheel', (ev) => {
+  if (!C || !C.una || !ev.target.closest('#una-zona')) return;
+  ev.preventDefault();
+  const dx = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : 0, fuerza = Math.abs(dx);
+  clearTimeout(rueda.t);
+  rueda.t = setTimeout(() => { if (!rueda.espera && rueda.x) soltarCarta(0, 0); rueda.x = 0; rueda.espera = false; }, 130);
+  // after a swipe the trackpad keeps sending its inertia; a stronger push is a new swipe
+  if (rueda.espera && !(performance.now() - rueda.desde > 250 && fuerza > rueda.ultimo * 1.6 + 6)) { rueda.ultimo = fuerza; return; }
+  rueda.espera = false; rueda.ultimo = fuerza;
+  rueda.x -= dx;
+  if (Math.abs(rueda.x) > 150) {
+    const x = rueda.x;
+    Object.assign(rueda, { x: 0, espera: true, desde: performance.now() });
+    return decidir(x < 0 ? 'borrar' : 'queda');
+  }
+  if (rueda.x) moverCarta(rueda.x, 0);
+}, { passive: false });
 
 /* actions */
 let ocupado = false;
-async function actuar(hacer, verbo) {
+async function actuar(hacer, solo) {
   if (ocupado || C.vista !== 'revisar' || !grupo()) return;
   ocupado = true;
-  const ps = objetivo();
-  cerrarPrevia();
+  const ps = solo || objetivo(), lugar = grupo().piezas.indexOf(ps[0]);
+  quitarMedio();
   try {
     const espera = setTimeout(() => avisar(`Moviendo ${fmt(ps.length)}…`), 350);
     const r = await hacer(ps.map(p => p.id)).finally(() => clearTimeout(espera));
@@ -1223,7 +1454,8 @@ async function actuar(hacer, verbo) {
       const fuera = new Set(r.movidas), g = grupo();
       g.piezas = g.piezas.filter(p => !fuera.has(p.id));
       if (!g.piezas.length) { C.grupos.splice(C.gi, 1); C.gi = Math.min(C.gi, Math.max(0, C.grupos.length - 1)); }
-      C.sel = new Set(); C.ancla = null; C.abierto = null; C.nueva = false;
+      if (!solo) C.sel = new Set(); else for (const id of fuera) C.sel.delete(id);
+      C.ancla = null; C.sobre = null; cerrarTema();
       C.temas = ordenarTemas(r.temas, C.fuente.tema);
       C.deshacer = r.deshacer; C.rehacer = r.rehacer; C.pregunta = false; C.mias = (C.mias || 0) + 1;
       if (!r.error) avisar(r.accion === 'regresar' ? `${fmt(r.movidas.length)} de regreso en su carpeta` : `${fmt(r.movidas.length)} a ${r.texto}`, false, 'deshacer');
@@ -1233,25 +1465,32 @@ async function actuar(hacer, verbo) {
         document.getElementById('cla-grid').scrollTop = y;
         const videos = g.piezas.filter(p => p.v).length;
         document.querySelector('.cla-tit .s').textContent = `${C.fuente.nombre} · ${fotosVideos(g.piezas.length - videos, videos)} · ${tam(g.piezas.reduce((a, p) => a + p.b, 0))}`;
+        const bajo = document.elementFromPoint(...raton), f = bajo && bajo.closest('.foto');
+        if (f) C.sobre = f.dataset.id;
         pintarSeleccion();
+        verPrevia(f ? f.dataset.id : g.piezas[Math.min(lugar, g.piezas.length - 1)].id, !!f);
       } else pintarRevisar();
     }
-    if (r.error) avisar(r.error, true);
+    if (r.error) { avisar(r.error, true); if (!previa && grupo() && C.vista === 'revisar') verPrevia(grupo().piezas[0].id); }
   } finally { ocupado = false; }
 }
-const moverA = (tema, evento) => actuar(ids => api().cla_mover(ids, tema, evento || null));
-const mandarABorrar = () => { if (C.fuente.seccion !== PAPELERA) actuar(ids => api().cla_borrar(ids)); };
+const moverA = (tema, evento) => C.una ? decidir('queda', { tema, evento: evento || null }) : actuar(ids => api().cla_mover(ids, tema, evento || null));
+const mandarABorrar = () => { if (C.una) decidir('borrar'); else if (C.fuente.seccion !== PAPELERA) actuar(ids => api().cla_borrar(ids)); };
 function tocarTema(nombre) {
   const t = C.temas.find(x => x.nombre === nombre);
   if (!t) return;
   if (!pideEvento(t)) return moverA(nombre);
-  C.abierto = C.abierto === nombre ? null : nombre; C.nueva = false;
+  const abre = C.abierto !== nombre, fijas = C.fijas || new Set(objetivo().map(p => p.id));
+  cerrarTema();
+  if (abre) { C.abierto = nombre; C.fijas = fijas; }
   pintarLado();
+  if (C.una) { const b = document.querySelector('.eventos .tema'); if (b) { b.scrollIntoView({ block: 'nearest' }); b.focus(); } return; }
   const campo = document.getElementById('cla-evento');
   if (campo) { campo.scrollIntoView({ block: 'nearest' }); campo.focus(); campo.select(); }
 }
 const pintarVista = () => C.vista !== 'revisar' ? pintarFuentes() : grupo() ? pintarLado() : pintarRevisar();
 function deshacer(seguro) {
+  if (C.una) return unaVuelta(true);
   if (ocupado || !C.deshacer) return;
   if (!seguro && !C.mias) {                 // it was done in another folder, or another day
     C.pregunta = true;
@@ -1262,6 +1501,7 @@ function deshacer(seguro) {
   return volverHistoria(() => api().cla_deshacer(), r => `Deshecho: ${fmt(r.piezas)} de regreso en «${r.de}»`, 'rehacer', -1);
 }
 function rehacer() {
+  if (C.una) return unaVuelta(false);
   if (!ocupado && C.rehacer) return volverHistoria(() => api().cla_rehacer(), r => `Rehecho: ${queFue(r)}`, 'deshacer', 1);
 }
 async function volverHistoria(pedir, texto, boton, cuenta) {
@@ -1298,7 +1538,7 @@ let visor = null;
 async function ampliar(id) {
   const p = grupo().piezas.find(x => x.id === id);
   if (!p) return;
-  cerrarPrevia();
+  quitarMedio();
   visor = id;
   let v = document.getElementById('visor');
   if (!v) { document.body.insertAdjacentHTML('beforeend', '<div class="visor" id="visor" role="dialog" aria-label="Vista ampliada"></div>'); v = document.getElementById('visor'); }
@@ -1328,20 +1568,21 @@ function elegir(id, rango) {
     const a = ps.findIndex(p => p.id === C.ancla), b = ps.findIndex(p => p.id === id);
     for (let i = Math.min(a, b); i <= Math.max(a, b); i++) C.sel.add(ps[i].id);
   } else if (C.sel.has(id)) C.sel.delete(id); else C.sel.add(id);
-  C.ancla = id;
+  C.ancla = id; C.fijas = null;
   pintarSeleccion();
 }
 function irGrupo(d) {
   const i = C.gi + d;
   if (i < 0 || i >= C.grupos.length) return;
-  Object.assign(C, { gi: i, sel: new Set(), ancla: null, abierto: null, nueva: false });
+  Object.assign(C, { gi: i, sel: new Set(), ancla: null, abierto: null, nueva: false, fijas: null, sobre: null });
   pintarRevisar();
 }
 document.addEventListener('click', async (ev) => {
   if (!C) return;
   const b = ev.target.closest('button');
   if (!b) return;
-  if (b.dataset.previa) { if (previa && !(b.dataset.previa === 'elegir' && ev.detail > 1)) mandoPrevia(b.dataset.previa); return; }
+  if (b.dataset.previa) { if (previa) mandoPrevia(b.dataset.previa); return; }
+  if (b.dataset.una) return b.dataset.una === 'carpeta' ? irATemas() : decidir(b.dataset.una);
   if ('deshacer' in b.dataset) return deshacer(b.dataset.deshacer === 'si');
   if ('rehacer' in b.dataset) return rehacer();
   if (b.id === 'cla-dejar') { C.pregunta = false; return pintarVista(); }
@@ -1354,8 +1595,13 @@ document.addEventListener('click', async (ev) => {
   if (b.id === 'cla-no') { C.confirma = false; return pintarFuentes(); }
   if (b.id === 'cla-si') { b.disabled = true; b.textContent = 'Borrando…'; const r = await api().cla_vaciar(C.datos.papelera.archivos);
     avisar(r.error || `Se borraron ${cosas(r.archivos)} · ${tam(r.bytes)} libres`, !!r.error); return cargarFuentes(); }
-  if (b.id === 'cla-volver' || b.id === 'cla-seguir') { C.datos = null; C.vista = 'fuentes'; C.mias = 0; C.pregunta = false; pintarFuentes(); return cargarFuentes(); }
+  if (b.id === 'cla-volver' || b.id === 'cla-seguir') { const u = C.una; quitarMedio(); if (u) { b.disabled = true; await u.cola; C.una = null; } C.datos = null; C.vista = 'fuentes'; C.mias = 0; C.pregunta = false; pintarFuentes(); return cargarFuentes(); }
   if (C.vista !== 'revisar') return;
+  if (b.id === 'una-entrar') return entrarUna();
+  if (b.id === 'una-salir') return C.una && salirUna();
+  if (b.id === 'pv-elegir') return elegir(previa.id);
+  if (b.id === 'pv-grande') return ampliar(previa.id);
+  if (b.id === 'pv-borrar') return actuar(ids => api().cla_borrar(ids), grupo().piezas.filter(p => p.id === previa.id));
   if (b.classList.contains('foto')) { if (ev.detail < 2) elegir(b.dataset.id, ev.shiftKey); return; }
   if (b.id === 'cla-ant') return irGrupo(-1);
   if (b.id === 'cla-sig') return irGrupo(1);
@@ -1363,12 +1609,12 @@ document.addEventListener('click', async (ev) => {
   if (b.id === 'cla-ninguna') { C.sel.clear(); return pintarSeleccion(); }
   if (b.id === 'cla-borrar') return mandarABorrar();
   if (b.id === 'cla-regresar') return actuar(ids => api().cla_regresar(ids));
-  if (b.id === 'cla-nuevo') { C.nueva = true; C.abierto = null; pintarLado(); return document.getElementById('cla-tema').focus(); }
+  if (b.id === 'cla-nuevo') { const fijas = new Set(objetivo().map(p => p.id)); cerrarTema(); C.nueva = true; C.fijas = fijas; pintarLado(); return document.getElementById('cla-tema').focus(); }
   if (b.dataset.tema) return tocarTema(b.dataset.tema);
   if ('evento' in b.dataset) return moverA(C.abierto, b.dataset.evento);
 });
 document.addEventListener('dblclick', (ev) => {
-  if (C && previa && ev.target.closest('.previa .cuadro')) { const id = previa.id; elegir(id); return ampliar(id); }
+  if (C && previa && !C.una && ev.target.closest('#pv-medio .lienzo')) return ampliar(previa.id);
   const f = C && ev.target.closest('.foto');
   if (f) { elegir(f.dataset.id); ampliar(f.dataset.id); }      // the first click of the pair had toggled it
 });
@@ -1383,7 +1629,7 @@ document.addEventListener('change', (ev) => {
   if (C && ev.target.id === 'cla-modo') abrirFuente(C.fuente.id, ev.target.value);
 });
 document.addEventListener('keydown', (ev) => {
-  if (!C || ev.target.matches('input:not([type=range]), select')) { if (C && ev.key === 'Escape' && C.vista === 'revisar') { C.abierto = null; C.nueva = false; pintarLado(); } return; }
+  if (!C || ev.target.matches('input:not([type=range]), select')) { if (C && ev.key === 'Escape' && C.vista === 'revisar') { cerrarTema(); pintarLado(); } return; }
   const cmd = ev.metaKey || ev.ctrlKey;
   if (visor) {
     if (ev.key === 'Escape' || ev.key === ' ') { ev.preventDefault(); cerrarVisor(); }
@@ -1393,14 +1639,14 @@ document.addEventListener('keydown', (ev) => {
   }
   if (cmd && ev.key.toLowerCase() === 'z') { ev.preventDefault(); return ev.shiftKey ? rehacer() : deshacer(); }
   if (C.vista !== 'revisar' || !grupo()) return;
-  if (previa && !cmd) {
-    const que = { ' ': 'pausa', ArrowLeft: '-5', ArrowRight: '5', m: 'sonido' }[ev.key];
+  if (C.una) return cmd || ev.altKey ? undefined : teclaUna(ev);
+  if (previa && previa.video && C.sobre && !cmd) {
+    const que = { ' ': 'pausa', m: 'sonido' }[ev.key];
     if (que) { ev.preventDefault(); return mandoPrevia(que); }
-    if (ev.key === 'Escape') return cerrarPrevia();
   }
   if (cmd && ev.key === 'a') { ev.preventDefault(); grupo().piezas.forEach(p => C.sel.add(p.id)); return pintarSeleccion(); }
   if (cmd || ev.altKey) return;
-  if (ev.key === 'Escape') { C.sel.clear(); C.abierto = null; C.nueva = false; C.pregunta = false; pintarSeleccion(); }
+  if (ev.key === 'Escape') { C.sel.clear(); cerrarTema(); C.pregunta = false; pintarSeleccion(); }
   else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); irGrupo(ev.key === 'ArrowLeft' ? -1 : 1); }
   else if (ev.key === 'Backspace' || ev.key === 'Delete') { ev.preventDefault(); if (!ev.repeat) mandarABorrar(); }
   else if (ev.key === ' ') {
@@ -1408,6 +1654,20 @@ document.addEventListener('keydown', (ev) => {
     if (f) { ev.preventDefault(); ampliar(f.dataset.id); }
   } else if (/^[1-9]$/.test(ev.key) && !ev.repeat && C.temas[ev.key - 1]) { ev.preventDefault(); tocarTema(C.temas[ev.key - 1].nombre); }
 });
+
+function teclaUna(ev) {
+  const en = document.activeElement.closest('.cla-temas'), que = { ArrowLeft: 'borrar', Backspace: 'borrar', ArrowRight: 'queda' }[ev.key];
+  if (que) { ev.preventDefault(); if (!ev.repeat && C.una.lista[C.una.i]) decidir(que); return; }
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    if (!en) { if (!ev.repeat) { if (ev.key === 'ArrowUp') irATemas(); else decidir('despues'); } return; }
+    const xs = [...en.querySelectorAll('button.tema, input')], i = xs.indexOf(document.activeElement) + (ev.key === 'ArrowDown' ? 1 : -1);
+    if (i < 0) document.activeElement.blur(); else if (xs[i]) xs[i].focus();
+  } else if (ev.key === ' ') { ev.preventDefault(); if (previa) mandoPrevia('pausa'); }
+  else if (ev.key === 'm') { if (previa) mandoPrevia('sonido'); }
+  else if (ev.key === 'Escape') { if (en || C.abierto || C.nueva) { document.activeElement.blur(); cerrarTema(); pintarLado(); } else salirUna(); }
+  else if (/^[1-9]$/.test(ev.key) && !ev.repeat && C.temas[ev.key - 1]) { ev.preventDefault(); tocarTema(C.temas[ev.key - 1].nombre); }
+}
 
 /* ---------- guide ---------- */
 
@@ -1422,9 +1682,16 @@ const GUIA = [
     'Toca <b>Clasificar</b> y elige una carpeta.',
     'Mira el grupo. Si va completo a un tema, haz clic en el tema de la derecha y elige si queda junto con las de su año o en su propia carpeta.',
     'Para mover solo algunas, haz clic en ellas primero. Con mayúsculas eliges un tramo.',
-    'Pasa el cursor sobre un video para verlo en grande y con audio.',
+    'Detén el cursor sobre una foto o un video para verlo en la vista previa. Los videos suenan y se pueden adelantar.',
     'Lo que ya no quieras va a <b>Por borrar</b>. Se elimina cuando tocas <b>Vaciar</b>.'],
     nota: 'Teclas: <kbd>1</kbd>–<kbd>9</kbd> tema · <kbd class="g">⌫</kbd> por borrar · <kbd>←</kbd> <kbd>→</kbd> grupo · espacio amplía · <kbd>⌘Z</kbd> deshace · <kbd>⇧⌘Z</kbd> rehace.' },
+  { id: 'una', icono: 'photo', titulo: 'Una por una', lead: 'Decide con las flechas del teclado, para grupos donde hay de todo.', pasos: [
+    'Abre un grupo en <b>Clasificar</b> y toca <b>Una por una</b>.',
+    '<kbd>→</kbd> la manda a la carpeta que se ve en el botón azul. <kbd>←</kbd> la manda a <b>Por borrar</b>.',
+    '<kbd>↑</kbd> elige otra carpeta. La que elijas queda para la siguiente <kbd>→</kbd>.',
+    '<kbd>↓</kbd> la deja donde está, para decidir después.',
+    'También puedes arrastrar la foto, o deslizar dos dedos en el trackpad.'],
+    nota: '<kbd>⌘Z</kbd> regresa a la anterior. Al terminar un grupo sigue el que viene.' },
   { id: 'chats', icono: 'chat', titulo: 'Chats de WhatsApp', lead: 'Las fotos de tus chats se clasifican igual que las demás.', pasos: [
     'En WhatsApp abre el chat, toca su nombre y elige <b>Exportar chat</b>, con todos los archivos.',
     'Mándalo a tu Mac con AirDrop o guárdalo en Archivos.',

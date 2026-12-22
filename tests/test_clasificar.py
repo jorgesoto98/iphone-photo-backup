@@ -120,6 +120,20 @@ def test_rehacer_devuelve_lo_deshecho(disco):
     assert c.fuentes()['deshacer']['texto'] == "Amigos › 2024"
 
 
+def test_lo_deshecho_se_puede_volver_a_mover_sin_releer_la_carpeta(disco):
+    crear(disco, f"{ENTRADA}/2024/04-Abr/IMG_1.HEIC")
+    c = Clasificador(str(disco))
+    a, = ids(c.abrir(ENTRADA))
+    c.mover([a], "Amigos")
+    c.deshacer()
+    assert c.ruta(a) and c.borrar([a])['movidas'] == [a]
+    c.deshacer(), c.rehacer()
+    with pytest.raises(ErrorClasificar):
+        c.mover([a], "Amigos")
+    c.deshacer()
+    assert c.mover([a], "Día a día")['movidas'] == [a] and len(foto_de(disco)) == 1
+
+
 def test_una_accion_nueva_cierra_lo_que_se_podia_rehacer(disco):
     crear(disco, f"{ENTRADA}/2024/04-Abr/IMG_1.HEIC")
     crear(disco, f"{ENTRADA}/2024/04-Abr/IMG_2.HEIC", "2024-04-12 21:00:00")

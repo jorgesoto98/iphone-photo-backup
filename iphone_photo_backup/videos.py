@@ -31,6 +31,11 @@ def tramo_pedido(cabecera, total):
     return (inicio, fin) if inicio <= fin and inicio < total else False
 
 
+class _Servidor(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """The page drops a video as soon as it goes to the next one: that is not worth a trace."""
+
+
 class ServidorVideos:
     """`ruta_de(id)` gives the file of a piece, or None. `url` is ready to append an id to."""
 
@@ -96,7 +101,7 @@ class ServidorVideos:
                 except OSError:
                     self.close_connection = True
 
-        self._http = ThreadingHTTPServer(('127.0.0.1', 0), Pedido)
+        self._http = _Servidor(('127.0.0.1', 0), Pedido)
         self._http.daemon_threads = True
         self.url = f"http://127.0.0.1:{self._http.server_address[1]}/{clave}/"
         threading.Thread(target=self._http.serve_forever, daemon=True).start()
