@@ -31,3 +31,17 @@ dist/
 
 # Claude Code
 .claude/
+
+# Credentials and logs (this repository is public)
+*.log
+.env*
+!.env.example
+*.p8
+*.p12
+*.cer
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+service-account*.json

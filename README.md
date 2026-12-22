@@ -1,249 +1,58 @@
-# iPhone Photo Backup / Respaldo de Fotos iPhone
+# Respaldo iPhone
 
-[English](#english) | [Español](#español)
+Respalda las fotos y videos de tu iPhone a un disco o a OneDrive desde tu Mac, y acomódalas por tema.
+Gratis y de código abierto.
 
----
+**[Descargar para Mac](https://github.com/jorgesoto98/iphone-photo-backup/releases/latest)** · [Cómo se usa](docs/guia.md) · [English](#english)
 
-## English
+![Pantalla de inicio](docs/inicio.jpg)
 
-### Description
+## Qué hace
 
-A fast, reliable tool to backup and organize photos from your iPhone to an external disk or a cloud folder (OneDrive, Dropbox, Google Drive) on macOS. Uses `pymobiledevice3` for direct device communication - no jailbreak required.
+- **Respalda el iPhone** a un disco externo, por año y mes, con la fecha en que se tomó cada foto. Cada archivo se verifica.
+- **Clasifica** por momentos: haces clic en un tema y el grupo entero queda en `Viajes/2024/Playa`. Todo se puede deshacer.
+- **Muestra los videos en grande** al pasar el cursor, con audio y barra de avance.
+- **Junta las fotos de tus chats de WhatsApp** con las demás.
+- **Sube carpetas a OneDrive** directo desde el disco y compara cada archivo al terminar.
+- **Todo pasa en tu Mac.** Tus fotos solo salen de ella si tú las subes a tu OneDrive.
 
-**Three commands included:**
-- `ibackup` - Backup photos from iPhone to SSD
-- `iorganize` - Organize existing photos into Year/Month folders
-- `idedup` - Find and remove duplicate files
+| Clasificar | Ver un video |
+|---|---|
+| ![Clasificar](iphone_photo_backup/guia/clasificar.jpg) | ![Video en grande](docs/video.jpg) |
 
-### Features
+## Instalar
 
-- **Real capture dates**: reads the iPhone Photos library and sorts everything into Year/Month by the date each photo was taken
-- **Edited versions**: copies the edited photo or video next to the original (`IMG_1234_edited.jpg`)
-- **Skips Recently Deleted**: what you already deleted stays out of the backup
-- **Screenshots apart** (optional): in their own folder
-- **Safe copy**: streamed in chunks, size-checked, then moved in place; names that repeat get `_2`, `_3`
-- **Resumable**: a manifest in `_respaldo/` remembers what was copied; run it again and it copies only what is missing
-- **Cloud folders**: pauses when the Mac runs low on space so you can free it
-- **Free-up-space report**: an HTML page with what is backed up and verified, biggest first
+1. Baja el instalador de tu Mac desde [Descargas](https://github.com/jorgesoto98/iphone-photo-backup/releases/latest). Para saber cuál es, abre el menú  › **Acerca de esta Mac**:
+   - Si dice **Chip Apple** (M1, M2, M3…): `Respaldo-iPhone-…-Apple-Silicon.dmg`
+   - Si dice **Procesador Intel**: `Respaldo-iPhone-…-Intel.dmg`
+2. Abre el archivo y arrastra **Respaldo iPhone** a **Aplicaciones**.
+3. Ábrela desde Aplicaciones. La guía aparece la primera vez; después está en **Cómo se usa**.
 
-### Requirements
+Cuando macOS pida permiso para leer tu disco, toca **Permitir**. Requiere macOS 13 o posterior.
 
-- macOS (tested on Ventura, Sonoma, Sequoia)
-- Python 3.8+
-- iPhone with USB connection
-- External disk, or a cloud folder synced to the Mac (OneDrive, Dropbox, Google Drive)
+## Cómo se usa
 
-### Installation
+La [guía con imágenes](docs/guia.md) explica paso a paso cómo respaldar el iPhone, clasificar, traer tus chats de WhatsApp,
+subir a OneDrive y liberar espacio en el teléfono.
 
-#### Option 1: pip (Recommended)
+## Desde la Terminal
 
-```bash
-pip install iphone-photo-backup
-```
-
-That's it! Now you can run `ibackup` from anywhere.
-
-#### Option 2: From Source
+Las mismas funciones, con [uv](https://docs.astral.sh/uv/):
 
 ```bash
-# Clone the repository
-git clone https://github.com/jorgesoto98/iphone-photo-backup.git
-cd iphone-photo-backup
-
-# Install in development mode
-pip install -e .
+uv tool install --python 3.13 'iphone-photo-backup[ventana] @ git+https://github.com/jorgesoto98/iphone-photo-backup'
 ```
 
-### Usage
+| Comando | Qué hace |
+|---|---|
+| `ibackup` | Respalda el iPhone, con preguntas en la Terminal |
+| `ibackup-ventana` | Abre la ventana |
+| `iorganize` | Acomoda fotos que ya tienes por año y mes |
+| `idedup` | Encuentra y elimina duplicados |
 
-1. Connect your iPhone via USB
-2. Unlock your iPhone and tap "Trust" if prompted
-3. Connect your external SSD
-4. Run:
+Subir a OneDrive necesita [rclone](https://rclone.org) (`brew install rclone`); la app descargable ya lo incluye.
 
-```bash
-ibackup
-```
-
-5. Select your destination disk
-6. Choose to create a new folder or use an existing one
-7. Confirm and wait for the backup to complete
-
-### Window App
-
-The same backup in a native macOS window: the iPhone and the destination side by side, what is
-missing per year, live progress with speed and time left, and thumbnails of the photos as they are copied.
-
-```bash
-uv tool install --python 3.13 --editable '.[ventana]'
-./crear-app.sh                        # creates ~/Applications/Respaldo iPhone.app
-```
-
-Open **Respaldo iPhone** from Applications, or run `ibackup-ventana`. The window is in Spanish.
-
-### Organizing Photos (iorganize)
-
-Organize your existing photos into folders by year and month:
-
-```bash
-iorganize
-```
-
-**Test mode (no files moved):**
-```bash
-iorganize --dry-run
-```
-
-The organizer will:
-1. Ask which disk to use
-2. Ask which folder to organize (with navigation)
-3. Ask organization mode: Year only or Year/Month
-4. Show preview and ask for confirmation
-5. Move files into date folders
-
-**Result structure (Year → Month):**
-```
-Photos/
-├── 2024/          ← Year folder
-│   ├── Jan/       ← Month folders inside
-│   ├── Feb/
-│   └── Dec/
-├── 2023/
-│   ├── Jan/
-│   └── ...
-└── 2022/
-```
-
-### Removing Duplicates (idedup)
-
-Find and remove duplicate files that exist elsewhere on your disk:
-
-```bash
-idedup
-```
-
-**Test mode (no files deleted):**
-```bash
-idedup --dry-run
-```
-
-**Verbose mode (show all copy locations):**
-```bash
-idedup --dry-run --verbose
-```
-
-The deduplicator will:
-1. Ask which disk to use
-2. Ask which folder to CLEAN (remove duplicates from)
-3. Index the entire disk for existing files
-4. Find files in your folder that exist elsewhere on disk
-5. Show what would be deleted and ask for confirmation
-6. Delete only the duplicates (originals remain safe)
-
-**How it works:**
-- Scans the entire disk to build an index of all media files
-- Compares files in your selected folder against the index
-- Uses filename + size + partial content hash for accurate matching
-- Only deletes files that have identical copies elsewhere
-
-### How It Works (ibackup)
-
-1. **Indexing**: lists the media files already at the destination (name and size only)
-2. **Library**: reads `Photos.sqlite` from the iPhone for capture dates, screenshots, Recently Deleted and edits
-3. **Listing**: reads every file in the iPhone's DCIM folder
-4. **Comparing**: same name and size at the destination = already backed up
-5. **Copying**: copies what is missing into Year/Month
-6. **Report**: opens the free-up-space report
-
-### Troubleshooting
-
-**"No iPhone found"**
-- Ensure iPhone is unlocked
-- Tap "Trust" on the iPhone when prompted
-- Try a different USB cable/port
-
-**"No external disk found"**
-- Check if the disk is mounted in Finder
-- Ensure you have write permissions
-
----
-
-## Español
-
-### Descripción
-
-Una herramienta rápida y confiable para respaldar y organizar fotos de tu iPhone a un SSD externo en macOS. Usa `pymobiledevice3` para comunicación directa con el dispositivo - no requiere jailbreak.
-
-**Tres comandos incluidos:**
-- `ibackup` - Respaldar fotos del iPhone al SSD
-- `iorganize` - Organizar fotos existentes en carpetas Año/Mes
-- `idedup` - Encontrar y eliminar archivos duplicados
-
-### Características
-
-- **Fecha real de cada foto**: lee la fototeca del iPhone y acomoda todo en Año/Mes según la fecha en que se tomó
-- **Versiones editadas**: copia la foto o video editado junto al original (`IMG_1234_editada.jpg`)
-- **Omite «Eliminados»**: lo que ya borraste se queda fuera del respaldo
-- **Capturas de pantalla aparte** (opcional): en su propia carpeta
-- **Copia segura**: por partes, verificada por tamaño y luego movida a su lugar; los nombres repetidos llevan `_2`, `_3`
-- **Se puede retomar**: un registro en `_respaldo/` guarda lo copiado; al volver a correrlo solo copia lo que falta
-- **Carpetas de la nube**: se pausa cuando falta espacio en la Mac para que lo liberes
-- **Reporte para liberar espacio**: una página HTML con lo respaldado y verificado, de mayor a menor
-
-### Requisitos
-
-- macOS (probado en Ventura, Sonoma, Sequoia)
-- Python 3.8+
-- iPhone con conexión USB
-- Disco externo, o una carpeta de la nube sincronizada en la Mac (OneDrive, Dropbox, Google Drive)
-
-### Instalación
-
-#### Opción 1: pip (Recomendado)
-
-```bash
-pip install iphone-photo-backup
-```
-
-¡Eso es todo! Ahora puedes ejecutar `ibackup` desde cualquier lugar.
-
-#### Opción 2: Desde el Código Fuente
-
-```bash
-# Clonar el repositorio
-git clone https://github.com/jorgesoto98/iphone-photo-backup.git
-cd iphone-photo-backup
-
-# Instalar en modo desarrollo
-pip install -e .
-```
-
-### Uso
-
-1. Conecta tu iPhone por USB
-2. Desbloquea tu iPhone y toca "Confiar" si aparece
-3. Conecta tu SSD externo
-4. Ejecuta:
-
-```bash
-ibackup
-```
-
-5. Selecciona el disco destino
-6. Elige crear una carpeta nueva o usar una existente
-7. Confirma y espera a que termine el respaldo
-
-### Ventana
-
-El mismo respaldo en una ventana de Mac: el iPhone y el destino lado a lado, lo que falta por año,
-el avance en vivo con velocidad y tiempo restante, y las miniaturas de las fotos conforme se copian.
-
-```bash
-uv tool install --python 3.13 --editable '.[ventana]'
-./crear-app.sh                        # crea ~/Applications/Respaldo iPhone.app
-```
-
-Abre **Respaldo iPhone** desde Aplicaciones, o corre `ibackup-ventana`.
+<details><summary>Detalle de <code>iorganize</code>, <code>idedup</code> y solución de problemas</summary>
 
 ### Organizar Fotos (iorganize)
 
@@ -330,11 +139,139 @@ El deduplicador:
 - Verifica que el disco esté montado en Finder
 - Asegúrate de tener permisos de escritura
 
+</details>
+
+## Desarrollo
+
+```bash
+git clone https://github.com/jorgesoto98/iphone-photo-backup.git && cd iphone-photo-backup
+uv run --extra ventana --with pytest pytest          # pruebas
+uv run --extra ventana ibackup-ventana               # la ventana
+scripts/crear-dmg.sh                                 # los instaladores firmados
+```
+
+Las imágenes de la guía salen de la app real con fotos inventadas: `scripts/escenas.py` y `scripts/capturas.py`.
+
+## Licencia
+
+El código de este proyecto es [MIT](LICENSE). La app descargable incluye
+[pymobiledevice3](https://github.com/doronz88/pymobiledevice3) (GPL-3.0), por lo que la app completa se distribuye bajo la GPL-3.0.
+iPhone y macOS son marcas de Apple Inc.; este proyecto es independiente de Apple.
+
 ---
 
-## License / Licencia
+## English
 
-MIT License - See [LICENSE](LICENSE) file
+Back up the photos and videos of your iPhone to an external disk or OneDrive from your Mac, then sort them by theme,
+year and event. Free and open source.
+
+**[Download for Mac](https://github.com/jorgesoto98/iphone-photo-backup/releases/latest)** (Apple Silicon or Intel, macOS 13+). Open the file, drag the app to Applications, and open it.
+The window is in Spanish; the terminal commands follow your Mac's language.
+
+- **Backup** by year and month, using the date each photo was taken; every file is verified and later runs copy only what is new
+- **Sorting** by moments: one click sends a whole group to `Theme/Year/Event`, and every move can be undone
+- **Video preview** on hover, with sound and seeking
+- **WhatsApp chats**: the photos of exported chats are sorted with the rest
+- **OneDrive**: folders go straight from the disk to the cloud
+
+From the terminal, with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install --python 3.13 'iphone-photo-backup[ventana] @ git+https://github.com/jorgesoto98/iphone-photo-backup'
+ibackup            # backup, step by step
+ibackup-ventana    # the window
+```
+
+<details><summary>Details of <code>iorganize</code>, <code>idedup</code> and troubleshooting</summary>
+
+### Organizing Photos (iorganize)
+
+Organize your existing photos into folders by year and month:
+
+```bash
+iorganize
+```
+
+**Test mode (no files moved):**
+```bash
+iorganize --dry-run
+```
+
+The organizer will:
+1. Ask which disk to use
+2. Ask which folder to organize (with navigation)
+3. Ask organization mode: Year only or Year/Month
+4. Show preview and ask for confirmation
+5. Move files into date folders
+
+**Result structure (Year → Month):**
+```
+Photos/
+├── 2024/          ← Year folder
+│   ├── Jan/       ← Month folders inside
+│   ├── Feb/
+│   └── Dec/
+├── 2023/
+│   ├── Jan/
+│   └── ...
+└── 2022/
+```
+
+### Removing Duplicates (idedup)
+
+Find and remove duplicate files that exist elsewhere on your disk:
+
+```bash
+idedup
+```
+
+**Test mode (no files deleted):**
+```bash
+idedup --dry-run
+```
+
+**Verbose mode (show all copy locations):**
+```bash
+idedup --dry-run --verbose
+```
+
+The deduplicator will:
+1. Ask which disk to use
+2. Ask which folder to CLEAN (remove duplicates from)
+3. Index the entire disk for existing files
+4. Find files in your folder that exist elsewhere on disk
+5. Show what would be deleted and ask for confirmation
+6. Delete only the duplicates (originals remain safe)
+
+**How it works:**
+- Scans the entire disk to build an index of all media files
+- Compares files in your selected folder against the index
+- Uses filename + size + partial content hash for accurate matching
+- Only deletes files that have identical copies elsewhere
+
+### How It Works (ibackup)
+
+1. **Indexing**: lists the media files already at the destination (name and size only)
+2. **Library**: reads `Photos.sqlite` from the iPhone for capture dates, screenshots, Recently Deleted and edits
+3. **Listing**: reads every file in the iPhone's DCIM folder
+4. **Comparing**: same name and size at the destination = already backed up
+5. **Copying**: copies what is missing into Year/Month
+6. **Report**: opens the free-up-space report
+
+### Troubleshooting
+
+**"No iPhone found"**
+- Ensure iPhone is unlocked
+- Tap "Trust" on the iPhone when prompted
+- Try a different USB cable/port
+
+**"No external disk found"**
+- Check if the disk is mounted in Finder
+- Ensure you have write permissions
+
+</details>
+
+This project's code is [MIT](LICENSE). The downloadable app includes pymobiledevice3 (GPL-3.0), so the app as a whole is distributed under the GPL-3.0.
 
 ---
 
